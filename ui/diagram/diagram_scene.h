@@ -5,6 +5,7 @@
 #include <QGraphicsScene>
 #include <QHash>
 #include <QPointF>
+#include <QStringList>
 
 class DiagramScene : public QGraphicsScene {
   Q_OBJECT
@@ -19,6 +20,7 @@ public:
   void set_positions(const Positions &positions);
   void rename_state(const QString &from, const QString &to);
   bool has_manual_layout() const { return !m_auto_layout; }
+  void set_highlighted(const QStringList &states);
 
 protected:
   void mouseMoveEvent(QGraphicsSceneMouseEvent *event) override;
@@ -27,6 +29,7 @@ private:
   Positions m_positions;
   AutomataSpec m_spec;
   bool m_auto_layout = true;
+  QStringList m_highlighted;
 
   void store_positions();
   void rebuild();

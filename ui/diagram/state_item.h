@@ -14,6 +14,7 @@ public:
 
   const QString &name() const { return m_name; }
   void add_edge(EdgeItem *edge);
+  void set_highlighted(bool highlighted);
 
   QRectF boundingRect() const override;
   QPainterPath shape() const override;
@@ -28,6 +29,7 @@ private:
   QString m_name;
   bool m_initial;
   bool m_final;
+  bool m_highlighted = false;
   std::vector<EdgeItem *> m_edges;
 };
 

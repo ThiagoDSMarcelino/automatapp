@@ -96,6 +96,16 @@ void DiagramScene::rename_state(const QString &from, const QString &to) {
   }
 }
 
+void DiagramScene::set_highlighted(const QStringList &states) {
+  m_highlighted = states;
+
+  for (auto *item : items()) {
+    if (auto *state = dynamic_cast<StateItem *>(item)) {
+      state->set_highlighted(m_highlighted.contains(state->name()));
+    }
+  }
+}
+
 void DiagramScene::mouseMoveEvent(QGraphicsSceneMouseEvent *event) {
   if (event->buttons() & Qt::LeftButton &&
       dynamic_cast<StateItem *>(mouseGrabberItem()) != nullptr) {
@@ -134,6 +144,7 @@ void DiagramScene::rebuild() {
 
     auto *item = new StateItem(label, name == m_spec.initial,
                                contains(m_spec.finals, name));
+    item->set_highlighted(m_highlighted.contains(label));
 
     if (m_auto_layout) {
       item->setPos(circle_position(i, count));

@@ -23,6 +23,15 @@ StateItem::StateItem(const QString &name, bool initial, bool final_state)
 
 void StateItem::add_edge(EdgeItem *edge) { m_edges.push_back(edge); }
 
+void StateItem::set_highlighted(bool highlighted) {
+  if (m_highlighted == highlighted) {
+    return;
+  }
+
+  m_highlighted = highlighted;
+  update();
+}
+
 QRectF StateItem::boundingRect() const {
   const qreal left = m_initial ? Radius + InitialArrowLength : Radius;
   return QRectF(-left, -Radius, left + Radius, 2 * Radius)
@@ -39,12 +48,21 @@ void StateItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
                       QWidget *) {
   const QPalette palette = QApplication::palette();
   const bool selected = option->state & QStyle::State_Selected;
+  const bool emphasized = selected || m_highlighted;
+
+  QColor fill = palette.color(QPalette::Base);
+  if (m_highlighted) {
+    fill = palette.color(QPalette::Highlight);
+    fill.setAlpha(90);
+  }
 
   painter->setRenderHint(QPainter::Antialiasing);
-  painter->setPen(QPen(selected ? palette.color(QPalette::Highlight)
-                                : palette.color(QPalette::Text),
-                       selected ? 2.5 : 1.5));
+  painter->setPen(QPen(emphasized ? palette.color(QPalette::Highlight)
+                                  : palette.color(QPalette::Text),
+                       emphasized ? 2.5 : 1.5));
   painter->setBrush(palette.color(QPalette::Base));
+  painter->drawEllipse(QPointF(0, 0), Radius, Radius);
+  painter->setBrush(fill);
   painter->drawEllipse(QPointF(0, 0), Radius, Radius);
 
   if (m_final) {
