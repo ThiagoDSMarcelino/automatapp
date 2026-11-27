@@ -12,6 +12,8 @@ public:
          std::unique_ptr<StateSet> final_states);
 
   AutomataType type() const override { return AutomataType::eNFA; }
+  std::set<std::shared_ptr<State>>
+  epsilon_closure(std::set<std::shared_ptr<State>> states) const override;
 
 private:
   eNFA(std::string name, std::unique_ptr<StateSet> states,

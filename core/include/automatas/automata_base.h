@@ -4,8 +4,10 @@
 #include "core/alphabet.h"
 #include "core/language_types.h"
 #include "core/state_set.h"
+#include "simulation/simulation.h"
 #include "transitions/transition.h"
 #include <memory>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -18,6 +20,8 @@ public:
   const std::vector<std::shared_ptr<Transition>> &transitions() const {
     return m_transitions;
   }
+  const std::vector<std::shared_ptr<Transition>> &
+  transitions_from(const std::shared_ptr<State> &state) const;
   const std::shared_ptr<State> &initial_state() const {
     return m_initial_state;
   }
@@ -25,6 +29,9 @@ public:
   virtual AutomataType type() const = 0;
 
   bool accept(const Word &word) const;
+  Result<SimulationTrace> simulate(const Word &word) const;
+  virtual std::set<std::shared_ptr<State>>
+  epsilon_closure(std::set<std::shared_ptr<State>> states) const;
   virtual ~AutomataBase() = default;
 
 protected:

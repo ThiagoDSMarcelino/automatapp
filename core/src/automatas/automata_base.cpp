@@ -2,11 +2,28 @@
 #include "core/language_types.h"
 #include "core/state_set.h"
 
+#include <algorithm>
 #include <memory>
 #include <set>
 #include <string>
 #include <utility>
 #include <vector>
+
+namespace {
+
+std::vector<State>
+sorted_states (const std::set<std::shared_ptr<State>> &states) {
+  std::vector<State> names;
+  names.reserve(states.size());
+  for (const auto &state : states) {
+    names.push_back(*state);
+  }
+
+  std::ranges::sort(names);
+  return names;
+}
+
+} // namespace
 
 AutomataBase::AutomataBase(std::string name, std::unique_ptr<StateSet> states,
                            std::shared_ptr<Alphabet> alphabet,
@@ -97,6 +114,53 @@ Result<void> AutomataBase::Validate(
   }
 
   return {};
+}
+
+const std::vector<std::shared_ptr<Transition>> &
+AutomataBase::transitions_from(const std::shared_ptr<State> &state) const {
+  static const std::vector<std::shared_ptr<Transition>> none;
+
+  const auto it = m_transitions_by_state.find(state);
+  return it == m_transitions_by_state.end() ? none : it->second;
+}
+
+std::set<std::shared_ptr<State>>
+AutomataBase::epsilon_closure(std::set<std::shared_ptr<State>> states) const {
+  return states;
+}
+
+Result<SimulationTrace> AutomataBase::simulate(const Word &word) const {
+  for (const auto &symbol : word) {
+    if (!m_alphabet->contains(symbol)) {
+      return std::unexpected("Alphabet do not contains " + symbol);
+    }
+  }
+
+  SimulationTrace trace;
+  auto active = epsilon_closure({m_initial_state});
+  trace.steps.push_back({{}, {}, sorted_states(active)});
+
+  for (const auto &symbol : word) {
+    std::set<std::shared_ptr<State>> reached;
+    for (const auto &state : active) {
+      for (const auto &transition : transitions_from(state)) {
+        if (transition->symbol() == symbol) {
+          reached.insert(transition->to().begin(), transition->to().end());
+        }
+      }
+    }
+
+    auto next = epsilon_closure(std::move(reached));
+    trace.steps.push_back(
+        {symbol, sorted_states(active), sorted_states(next)});
+    active = std::move(next);
+  }
+
+  trace.accepted = std::ranges::any_of(active, [this](const auto &state) {
+    return m_final_states->contains(state);
+  });
+
+  return trace;
 }
 
 bool AutomataBase::accept(const std::vector<std::string> &word) const {

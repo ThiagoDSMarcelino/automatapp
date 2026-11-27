@@ -1,16 +1,16 @@
 #pragma once
 
-#include "automatas/automata_base.h"
 #include "core/language_types.h"
-#include "core/system_manager.h"
+#include <functional>
+#include <ostream>
 #include <string>
 
 class Exporter {
 public:
   virtual ~Exporter() = default;
 
-  virtual Result<void> export_automata(const AutomataBase &automata,
-                                       const std::string &path) const = 0;
-  virtual Result<void> export_system(const SystemManager &system,
-                                     const std::string &path) const = 0;
+protected:
+  static Result<void>
+  write_atomically(const std::string &path,
+                   const std::function<void(std::ostream &)> &write);
 };

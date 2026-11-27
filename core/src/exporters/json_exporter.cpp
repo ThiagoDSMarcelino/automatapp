@@ -1,9 +1,6 @@
 #include "exporters/json_exporter.h"
 #include "automatas/automata_spec.h"
-#include "core/utf8_path.h"
 
-#include <filesystem>
-#include <fstream>
 #include <nlohmann/json.hpp>
 #include <utility>
 
@@ -36,32 +33,10 @@ json document(json alphabets, json automatas) {
           {"automatas", std::move(automatas)}};
 }
 
-Result<void> write_atomically(const json &content, const std::string &path) {
-  const std::filesystem::path target = utf8_path(path);
-  std::filesystem::path temporary = target;
-  temporary += ".tmp";
-
-  {
-    std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-    if (!out) {
-      return std::unexpected("Cannot open '" + path + ".tmp' for writing");
-    }
-
+std::function<void(std::ostream &)> dump(json content) {
+  return [content = std::move(content)](std::ostream &out) {
     out << content.dump(2) << '\n';
-    if (!out.flush()) {
-      return std::unexpected("Cannot write '" + path + ".tmp'");
-    }
-  }
-
-  std::error_code error;
-  std::filesystem::rename(temporary, target, error);
-  if (error) {
-    const std::string reason = error.message();
-    std::filesystem::remove(temporary, error);
-    return std::unexpected("Cannot replace '" + path + "': " + reason);
-  }
-
-  return {};
+  };
 }
 
 } // namespace
@@ -69,9 +44,8 @@ Result<void> write_atomically(const json &content, const std::string &path) {
 Result<void> JsonExporter::export_automata(const AutomataBase &automata,
                                            const std::string &path) const {
   return write_atomically(
-      document(json::array({alphabet_to_json(*automata.alphabet())}),
-               json::array({automata_to_json(automata)})),
-      path);
+      path, dump(document(json::array({alphabet_to_json(*automata.alphabet())}),
+                          json::array({automata_to_json(automata)}))));
 }
 
 Result<void> JsonExporter::export_system(const SystemManager &system,
@@ -86,6 +60,6 @@ Result<void> JsonExporter::export_system(const SystemManager &system,
     automatas.push_back(automata_to_json(*automata));
   }
 
-  return write_atomically(document(std::move(alphabets), std::move(automatas)),
-                          path);
+  return write_atomically(
+      path, dump(document(std::move(alphabets), std::move(automatas))));
 }
