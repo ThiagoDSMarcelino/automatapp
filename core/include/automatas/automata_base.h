@@ -59,4 +59,8 @@ private:
   std::unordered_map<std::shared_ptr<State>,
                      std::vector<std::shared_ptr<Transition>>>
       m_transitions_by_state;
+
+  std::set<std::shared_ptr<State>>
+  step(const std::set<std::shared_ptr<State>> &active,
+       const Symbol &symbol) const;
 };

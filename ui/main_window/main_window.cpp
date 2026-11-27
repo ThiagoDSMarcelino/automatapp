@@ -3,14 +3,18 @@
 #include "common/colors.h"
 #include "diagram/diagram_scene.h"
 #include "diagram/diagram_view.h"
+#include "exporters/dot_exporter.h"
 #include "simulation_tab/simulation_tab.h"
 #include "tests_tab/tests_tab.h"
 #include "ui_main_window.h"
 
 #include <QCloseEvent>
+#include <QDir>
+#include <QFileDialog>
 #include <QInputDialog>
 #include <QMessageBox>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QTimer>
 #include <algorithm>
 #include <ranges>
@@ -96,6 +100,8 @@ MainWindow::MainWindow(std::unique_ptr<SystemManager> manager,
           &MainWindow::on_rename_automata);
   connect(ui->removeButton, &QPushButton::clicked, this,
           &MainWindow::on_remove_automata);
+  connect(ui->exportDotButton, &QPushButton::clicked, this,
+          &MainWindow::on_export_dot);
 
   connect(ui->nameEdit, &QLineEdit::textEdited, this,
           &MainWindow::on_name_edited);
@@ -294,6 +300,36 @@ void MainWindow::on_remove_automata() {
   if (!has_automata && ui->libraryList->count() > 0) {
     ui->libraryList->setCurrentRow(0);
   }
+}
+
+void MainWindow::on_export_dot() {
+  const auto automata = system_manager->find_automata(loaded_name);
+  if (automata == nullptr || dirty) {
+    return;
+  }
+
+  static const QRegularExpression invalid(QStringLiteral(R"([\\/:*?"<>|])"));
+  const QString file_name =
+      to_qt(automata->name()).replace(invalid, QStringLiteral("_"));
+  const QString suggested =
+      QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
+          .filePath(file_name + QStringLiteral(".dot"));
+
+  const QString path = QFileDialog::getSaveFileName(
+      this, tr("Exportar DOT"), suggested, tr("Graphviz (*.dot)"));
+  if (path.isEmpty()) {
+    return;
+  }
+
+  if (auto exported =
+          DotExporter().export_automata(*automata, path.toStdString());
+      !exported) {
+    QMessageBox::warning(this, tr("Exportar DOT"), to_qt(exported.error()));
+    return;
+  }
+
+  statusBar()->showMessage(
+      tr("Exportado para %1").arg(QDir::toNativeSeparators(path)), 5000);
 }
 
 bool MainWindow::confirm_discard() {
@@ -753,6 +789,8 @@ void MainWindow::spec_changed() {
 }
 
 void MainWindow::sync_tabs() {
+  ui->exportDotButton->setEnabled(has_automata && !dirty);
+
   if (!has_automata) {
     const QString reason = tr("Nenhum autômato selecionado.");
     ui->simulationTab->set_unavailable(reason);

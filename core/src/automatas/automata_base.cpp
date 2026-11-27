@@ -141,16 +141,7 @@ Result<SimulationTrace> AutomataBase::simulate(const Word &word) const {
   trace.steps.push_back({{}, {}, sorted_states(active)});
 
   for (const auto &symbol : word) {
-    std::set<std::shared_ptr<State>> reached;
-    for (const auto &state : active) {
-      for (const auto &transition : transitions_from(state)) {
-        if (transition->symbol() == symbol) {
-          reached.insert(transition->to().begin(), transition->to().end());
-        }
-      }
-    }
-
-    auto next = epsilon_closure(std::move(reached));
+    auto next = step(active, symbol);
     trace.steps.push_back(
         {symbol, sorted_states(active), sorted_states(next)});
     active = std::move(next);
@@ -163,42 +154,36 @@ Result<SimulationTrace> AutomataBase::simulate(const Word &word) const {
   return trace;
 }
 
-bool AutomataBase::accept(const std::vector<std::string> &word) const {
-  std::vector<std::shared_ptr<State>> current_states = {this->m_initial_state};
-  std::vector<std::shared_ptr<State>> next_states;
+bool AutomataBase::accept(const Word &word) const {
+  auto active = epsilon_closure({m_initial_state});
 
-  for (auto &symbol : word) {
-    if (symbol != Epsilon && !this->m_alphabet->contains(symbol)) {
+  for (const auto &symbol : word) {
+    if (!m_alphabet->contains(symbol)) {
       return false;
     }
 
-    for (auto state : current_states) {
-      const auto &transitions = this->m_transitions_by_state.at(state);
+    active = step(active, symbol);
+    if (active.empty()) {
+      return false;
+    }
+  }
 
-      for (auto t : transitions) {
-        if (t->symbol() != symbol) {
-          continue;
-        }
+  return std::ranges::any_of(active, [this](const auto &state) {
+    return m_final_states->contains(state);
+  });
+}
 
-        for (auto next : t->to()) {
-          next_states.push_back(next);
-        }
+std::set<std::shared_ptr<State>>
+AutomataBase::step(const std::set<std::shared_ptr<State>> &active,
+                   const Symbol &symbol) const {
+  std::set<std::shared_ptr<State>> reached;
+  for (const auto &state : active) {
+    for (const auto &transition : transitions_from(state)) {
+      if (transition->symbol() == symbol) {
+        reached.insert(transition->to().begin(), transition->to().end());
       }
     }
-
-    if (next_states.empty()) {
-      return false;
-    }
-
-    std::swap(current_states, next_states);
-    next_states.clear();
   }
 
-  for (const auto &state : current_states) {
-    if (this->m_final_states->contains(state)) {
-      return true;
-    }
-  }
-
-  return false;
+  return epsilon_closure(std::move(reached));
 }

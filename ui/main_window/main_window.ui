@@ -302,6 +302,16 @@
        </item>
       </layout>
      </item>
+     <item>
+      <widget class="QPushButton" name="exportDotButton">
+       <property name="toolTip">
+        <string>Exporta o autômato selecionado no formato DOT (Graphviz)</string>
+       </property>
+       <property name="text">
+        <string>Exportar DOT…</string>
+       </property>
+      </widget>
+     </item>
     </layout>
    </widget>
   </widget>
