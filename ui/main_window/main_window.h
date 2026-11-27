@@ -73,6 +73,7 @@ private:
   void render_diagram(bool reset_layout);
 
   void spec_changed();
+  void sync_simulation();
   void update_window_title();
 
   void schedule_save();

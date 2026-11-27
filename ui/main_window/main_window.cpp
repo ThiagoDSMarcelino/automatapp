@@ -1,7 +1,9 @@
 #include "main_window/main_window.h"
 #include "alphabet_dialog/alphabet_dialog.h"
+#include "common/colors.h"
 #include "diagram/diagram_scene.h"
 #include "diagram/diagram_view.h"
+#include "simulation_tab/simulation_tab.h"
 #include "ui_main_window.h"
 
 #include <QCloseEvent>
@@ -13,11 +15,6 @@
 #include <ranges>
 
 namespace {
-
-const QColor ErrorBackground(220, 50, 50, 70);
-const QColor ErrorText(200, 40, 40);
-const QColor OkText(30, 140, 60);
-const QColor InfoText(40, 110, 210);
 
 QString to_qt(const std::string &text) { return QString::fromStdString(text); }
 
@@ -80,6 +77,9 @@ MainWindow::MainWindow(std::unique_ptr<SystemManager> manager,
 
   ui->mainSplitter->setStretchFactor(0, 3);
   ui->mainSplitter->setStretchFactor(1, 2);
+
+  connect(ui->mainTabs, &QTabWidget::currentChanged, this,
+          &MainWindow::sync_simulation);
 
   connect(ui->manageAlphabetsButton, &QPushButton::clicked, this,
           &MainWindow::open_alphabet_dialog);
@@ -364,6 +364,7 @@ void MainWindow::clear_editor() {
       tr("Nenhum autômato selecionado. Use \"Adicionar\" na biblioteca."),
       palette().color(QPalette::PlaceholderText));
 
+  sync_simulation();
   update_window_title();
 }
 
@@ -707,6 +708,7 @@ void MainWindow::spec_changed() {
     add_message(ui->validationList,
                 tr("Alterações não salvas até o autômato ficar válido."),
                 palette().color(QPalette::PlaceholderText));
+    sync_simulation();
     update_window_title();
     return;
   }
@@ -742,7 +744,25 @@ void MainWindow::spec_changed() {
   }
 
   schedule_save();
+  sync_simulation();
   update_window_title();
+}
+
+void MainWindow::sync_simulation() {
+  if (!has_automata) {
+    ui->simulationTab->set_unavailable(tr("Nenhum autômato selecionado."));
+    return;
+  }
+
+  if (dirty) {
+    ui->simulationTab->set_unavailable(
+        tr("O autômato \"%1\" tem erros. Corrija-o no editor para simular.")
+            .arg(to_qt(spec.name.empty() ? loaded_name : spec.name)));
+    return;
+  }
+
+  ui->simulationTab->set_automata(system_manager->find_automata(loaded_name),
+                                  diagram_scene->positions());
 }
 
 void MainWindow::update_window_title() {

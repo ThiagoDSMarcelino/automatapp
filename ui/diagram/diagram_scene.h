@@ -21,6 +21,7 @@ public:
   void rename_state(const QString &from, const QString &to);
   bool has_manual_layout() const { return !m_auto_layout; }
   void set_highlighted(const QStringList &states);
+  void set_read_only(bool read_only) { m_read_only = read_only; }
 
 protected:
   void mouseMoveEvent(QGraphicsSceneMouseEvent *event) override;
@@ -30,6 +31,7 @@ private:
   AutomataSpec m_spec;
   bool m_auto_layout = true;
   QStringList m_highlighted;
+  bool m_read_only = false;
 
   void store_positions();
   void rebuild();

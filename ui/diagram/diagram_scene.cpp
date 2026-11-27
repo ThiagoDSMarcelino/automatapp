@@ -145,6 +145,10 @@ void DiagramScene::rebuild() {
     auto *item = new StateItem(label, name == m_spec.initial,
                                contains(m_spec.finals, name));
     item->set_highlighted(m_highlighted.contains(label));
+    if (m_read_only) {
+      item->setFlags(QGraphicsItem::ItemSendsGeometryChanges);
+      item->unsetCursor();
+    }
 
     if (m_auto_layout) {
       item->setPos(circle_position(i, count));

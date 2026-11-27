@@ -224,7 +224,7 @@
         </item>
        </layout>
       </widget>
-      <widget class="QWidget" name="simulationTab">
+      <widget class="SimulationTab" name="simulationTab">
        <attribute name="title">
         <string>Simulação</string>
        </attribute>
@@ -311,6 +311,12 @@
    <class>DiagramView</class>
    <extends>QGraphicsView</extends>
    <header>diagram/diagram_view.h</header>
+  </customwidget>
+  <customwidget>
+   <class>SimulationTab</class>
+   <extends>QWidget</extends>
+   <header>simulation_tab/simulation_tab.h</header>
+   <container>1</container>
   </customwidget>
  </customwidgets>
  <resources/>
