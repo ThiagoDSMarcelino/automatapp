@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>TestsTab</class>
+ <widget class="QWidget" name="TestsTab">
+  <layout class="QVBoxLayout" name="rootLayout">
+   <item>
+    <widget class="QLabel" name="automataLabel">
+     <property name="text">
+      <string>Nenhum autômato selecionado</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QSplitter" name="splitter">
+     <property name="orientation">
+      <enum>Qt::Orientation::Horizontal</enum>
+     </property>
+     <property name="childrenCollapsible">
+      <bool>false</bool>
+     </property>
+     <widget class="QGroupBox" name="batteriesGroup">
+      <property name="title">
+       <string>Baterias</string>
+      </property>
+      <layout class="QVBoxLayout" name="batteriesLayout">
+       <item>
+        <widget class="QListWidget" name="batteryList"/>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="batteryButtonsLayout">
+         <item>
+          <widget class="QPushButton" name="addBatteryButton">
+           <property name="text">
+            <string>Adicionar</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="renameBatteryButton">
+           <property name="text">
+            <string>Renomear</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="removeBatteryButton">
+           <property name="text">
+            <string>Remover</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QGroupBox" name="casesGroup">
+      <property name="title">
+       <string>Palavras</string>
+      </property>
+      <layout class="QVBoxLayout" name="casesLayout">
+       <item>
+        <widget class="QTableWidget" name="caseTable">
+         <property name="toolTip">
+          <string>Palavra: abba ou 10 01 11 (com espaços para símbolos de vários caracteres); vazio = ε</string>
+         </property>
+         <property name="selectionMode">
+          <enum>QAbstractItemView::SelectionMode::SingleSelection</enum>
+         </property>
+         <property name="selectionBehavior">
+          <enum>QAbstractItemView::SelectionBehavior::SelectRows</enum>
+         </property>
+         <attribute name="horizontalHeaderStretchLastSection">
+          <bool>true</bool>
+         </attribute>
+         <column>
+          <property name="text">
+           <string>Palavra</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Esperado</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Obtido</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Status</string>
+          </property>
+         </column>
+        </widget>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="caseButtonsLayout">
+         <item>
+          <widget class="QPushButton" name="addCaseButton">
+           <property name="text">
+            <string>+ Palavra</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="removeCaseButton">
+           <property name="text">
+            <string>− Palavra</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="caseButtonsSpacer">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+         <item>
+          <widget class="QPushButton" name="runButton">
+           <property name="text">
+            <string>Executar</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QLabel" name="summaryLabel"/>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

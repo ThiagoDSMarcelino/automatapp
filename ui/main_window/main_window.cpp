@@ -4,6 +4,7 @@
 #include "diagram/diagram_scene.h"
 #include "diagram/diagram_view.h"
 #include "simulation_tab/simulation_tab.h"
+#include "tests_tab/tests_tab.h"
 #include "ui_main_window.h"
 
 #include <QCloseEvent>
@@ -74,12 +75,13 @@ MainWindow::MainWindow(std::unique_ptr<SystemManager> manager,
   save_timer->setInterval(500);
   connect(save_timer, &QTimer::timeout, this, &MainWindow::save_now);
   ui->diagramView->setScene(diagram_scene);
+  ui->testsTab->set_storage(&storage);
 
   ui->mainSplitter->setStretchFactor(0, 3);
   ui->mainSplitter->setStretchFactor(1, 2);
 
   connect(ui->mainTabs, &QTabWidget::currentChanged, this,
-          &MainWindow::sync_simulation);
+          &MainWindow::sync_tabs);
 
   connect(ui->manageAlphabetsButton, &QPushButton::clicked, this,
           &MainWindow::open_alphabet_dialog);
@@ -279,6 +281,7 @@ void MainWindow::on_remove_automata() {
   }
 
   storage.remove_layout(name.toStdString());
+  storage.remove_batteries(name.toStdString());
   schedule_save();
 
   if (name.toStdString() == loaded_name) {
@@ -364,7 +367,7 @@ void MainWindow::clear_editor() {
       tr("Nenhum autômato selecionado. Use \"Adicionar\" na biblioteca."),
       palette().color(QPalette::PlaceholderText));
 
-  sync_simulation();
+  sync_tabs();
   update_window_title();
 }
 
@@ -708,7 +711,7 @@ void MainWindow::spec_changed() {
     add_message(ui->validationList,
                 tr("Alterações não salvas até o autômato ficar válido."),
                 palette().color(QPalette::PlaceholderText));
-    sync_simulation();
+    sync_tabs();
     update_window_title();
     return;
   }
@@ -739,30 +742,37 @@ void MainWindow::spec_changed() {
 
   if (loaded_name != spec.name) {
     storage.rename_layout(loaded_name, spec.name);
+    storage.rename_batteries(loaded_name, spec.name);
     loaded_name = spec.name;
     refresh_library(loaded_name);
   }
 
   schedule_save();
-  sync_simulation();
+  sync_tabs();
   update_window_title();
 }
 
-void MainWindow::sync_simulation() {
+void MainWindow::sync_tabs() {
   if (!has_automata) {
-    ui->simulationTab->set_unavailable(tr("Nenhum autômato selecionado."));
+    const QString reason = tr("Nenhum autômato selecionado.");
+    ui->simulationTab->set_unavailable(reason);
+    ui->testsTab->set_unavailable(reason);
     return;
   }
 
   if (dirty) {
-    ui->simulationTab->set_unavailable(
-        tr("O autômato \"%1\" tem erros. Corrija-o no editor para simular.")
-            .arg(to_qt(spec.name.empty() ? loaded_name : spec.name)));
+    const QString reason =
+        tr("O autômato \"%1\" tem erros. Corrija-o no editor para usar esta "
+           "aba.")
+            .arg(to_qt(spec.name.empty() ? loaded_name : spec.name));
+    ui->simulationTab->set_unavailable(reason);
+    ui->testsTab->set_unavailable(reason);
     return;
   }
 
-  ui->simulationTab->set_automata(system_manager->find_automata(loaded_name),
-                                  diagram_scene->positions());
+  const auto automata = system_manager->find_automata(loaded_name);
+  ui->simulationTab->set_automata(automata, diagram_scene->positions());
+  ui->testsTab->set_automata(automata);
 }
 
 void MainWindow::update_window_title() {
