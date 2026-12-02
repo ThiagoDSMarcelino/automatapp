@@ -1,6 +1,7 @@
 #include "main_window/main_window.h"
 #include "alphabet_dialog/alphabet_dialog.h"
 #include "common/colors.h"
+#include "common/transition_table.h"
 #include "diagram/diagram_scene.h"
 #include "diagram/diagram_view.h"
 #include "exporters/dot_exporter.h"
@@ -40,24 +41,6 @@ std::vector<std::string> parse_targets(const QString &text) {
   return targets;
 }
 
-QString join_targets(const std::vector<std::string> &targets) {
-  QStringList list;
-  for (const auto &target : targets) {
-    list << to_qt(target);
-  }
-
-  return list.join(QStringLiteral(", "));
-}
-
-TransitionSpec *find_transition(AutomataSpec &spec, const std::string &from,
-                                const Symbol &symbol) {
-  auto it =
-      std::ranges::find_if(spec.transitions, [&](const TransitionSpec &t) {
-        return t.from == from && t.symbol == symbol;
-      });
-
-  return it == spec.transitions.end() ? nullptr : &*it;
-}
 
 QListWidgetItem *add_message(QListWidget *list, const QString &text,
                              const QColor &color) {
@@ -665,15 +648,8 @@ void MainWindow::render_transitions() {
   for (int row = 0; row < static_cast<int>(spec.states.size()); ++row) {
     const std::string &state = spec.states[row];
 
-    QString label = to_qt(state);
-    if (state == spec.initial) {
-      label.prepend(QStringLiteral("→ "));
-    }
-    if (contains(spec.finals, state)) {
-      label.prepend(QStringLiteral("* "));
-    }
-    ui->transitionTable->setVerticalHeaderItem(row,
-                                               new QTableWidgetItem(label));
+    ui->transitionTable->setVerticalHeaderItem(
+        row, new QTableWidgetItem(state_label(spec, state)));
 
     for (int column = 0; column < static_cast<int>(column_symbols.size());
          ++column) {
