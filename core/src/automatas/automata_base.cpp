@@ -3,6 +3,7 @@
 #include "core/state_set.h"
 
 #include <algorithm>
+#include <iterator>
 #include <memory>
 #include <set>
 #include <string>
@@ -21,6 +22,46 @@ sorted_states (const std::set<std::shared_ptr<State>> &states) {
 
   std::ranges::sort(names);
   return names;
+}
+
+std::vector<AppliedTransition>
+transitions_with(const AutomataBase &automata,
+                 const std::set<std::shared_ptr<State>> &states,
+                 const Symbol &symbol) {
+  std::vector<AppliedTransition> applied;
+  for (const auto &state : states) {
+    for (const auto &transition : automata.transitions_from(state)) {
+      if (transition->symbol() != symbol) {
+        continue;
+      }
+
+      std::vector<State> targets;
+      for (const auto &target : transition->to()) {
+        targets.push_back(*target);
+      }
+      std::ranges::sort(targets);
+
+      applied.push_back({*state, symbol, std::move(targets)});
+    }
+  }
+
+  std::ranges::sort(applied, {}, &AppliedTransition::from);
+  return applied;
+}
+
+std::vector<AppliedTransition>
+applied_transitions(const AutomataBase &automata,
+                    const std::set<std::shared_ptr<State>> &active,
+                    const Symbol &symbol,
+                    const std::set<std::shared_ptr<State>> &next) {
+  std::vector<AppliedTransition> applied;
+  if (!symbol.empty()) {
+    applied = transitions_with(automata, active, symbol);
+  }
+
+  std::ranges::move(transitions_with(automata, next, Epsilon),
+                    std::back_inserter(applied));
+  return applied;
 }
 
 } // namespace
@@ -138,12 +179,16 @@ Result<SimulationTrace> AutomataBase::simulate(const Word &word) const {
 
   SimulationTrace trace;
   auto active = epsilon_closure({m_initial_state});
-  trace.steps.push_back({{}, {}, sorted_states(active)});
+  trace.steps.push_back({{},
+                         {},
+                         applied_transitions(*this, {}, {}, active),
+                         sorted_states(active)});
 
   for (const auto &symbol : word) {
     auto next = step(active, symbol);
-    trace.steps.push_back(
-        {symbol, sorted_states(active), sorted_states(next)});
+    trace.steps.push_back({symbol, sorted_states(active),
+                           applied_transitions(*this, active, symbol, next),
+                           sorted_states(next)});
     active = std::move(next);
   }
 

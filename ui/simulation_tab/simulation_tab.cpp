@@ -7,6 +7,7 @@
 
 #include <QShowEvent>
 #include <QStringList>
+#include <algorithm>
 
 namespace {
 
@@ -24,6 +25,33 @@ QString format_states(const std::vector<State> &states) {
 
   return QStringLiteral("{") + names.join(QStringLiteral(", ")) +
          QStringLiteral("}");
+}
+
+QString format_transition(const AppliedTransition &transition) {
+  return QStringLiteral("δ(%1, %2) = %3")
+      .arg(to_qt(transition.from), to_qt(transition.symbol),
+           format_states(transition.to));
+}
+
+QTableWidgetItem *transitions_item(const SimulationStep &step, bool first) {
+  QStringList lines;
+  for (const auto &transition : step.transitions) {
+    lines << format_transition(transition);
+  }
+
+  auto *item = new QTableWidgetItem(lines.join(QStringLiteral("; ")));
+  item->setToolTip(lines.join('\n'));
+
+  const bool consumed = std::ranges::any_of(
+      step.transitions, [&](const auto &t) { return t.symbol == step.symbol; });
+  if (!first && !consumed) {
+    item->setText(QObject::tr("nenhuma"));
+    item->setForeground(ErrorText);
+    item->setToolTip(QObject::tr("Nenhum estado atual tem transição com \"%1\"")
+                         .arg(to_qt(step.symbol)));
+  }
+
+  return item;
 }
 
 QStringList to_qt_list(const std::vector<State> &states) {
@@ -136,7 +164,8 @@ void SimulationTab::on_simulate() {
     ui->stepsTable->setItem(row, 1, symbol);
     ui->stepsTable->setItem(row, 2,
                             new QTableWidgetItem(format_states(step.current)));
-    ui->stepsTable->setItem(row, 3, next);
+    ui->stepsTable->setItem(row, 3, transitions_item(step, row == 0));
+    ui->stepsTable->setItem(row, 4, next);
   }
   ui->stepsTable->resizeColumnsToContents();
 

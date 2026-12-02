@@ -110,6 +110,11 @@
             </column>
             <column>
              <property name="text">
+              <string>Transições aplicadas</string>
+             </property>
+            </column>
+            <column>
+             <property name="text">
               <string>Próximos estados</string>
              </property>
             </column>
