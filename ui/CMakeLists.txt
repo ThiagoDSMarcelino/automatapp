@@ -9,9 +9,10 @@ qt_add_executable(automatapp main.cpp
     diagram/state_item.h diagram/state_item.cpp
     diagram/edge_item.h diagram/edge_item.cpp
     storage/storage.h storage/storage.cpp
-    common/colors.h common/word.h common/word.cpp
+    common/colors.h common/labels.h common/word.h common/word.cpp
     common/transition_table.h common/transition_table.cpp
     simulation_tab/simulation_tab.h simulation_tab/simulation_tab.cpp simulation_tab/simulation_tab.ui
+    transformations_tab/transformations_tab.h transformations_tab/transformations_tab.cpp transformations_tab/transformations_tab.ui
     tests_tab/battery_spec.h tests_tab/tests_tab.h tests_tab/tests_tab.cpp tests_tab/tests_tab.ui)
 
 target_include_directories(automatapp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

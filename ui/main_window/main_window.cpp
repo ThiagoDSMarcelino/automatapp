@@ -7,6 +7,7 @@
 #include "exporters/dot_exporter.h"
 #include "simulation_tab/simulation_tab.h"
 #include "tests_tab/tests_tab.h"
+#include "transformations_tab/transformations_tab.h"
 #include "ui_main_window.h"
 
 #include <QCloseEvent>
@@ -63,6 +64,21 @@ MainWindow::MainWindow(std::unique_ptr<SystemManager> manager,
   connect(save_timer, &QTimer::timeout, this, &MainWindow::save_now);
   ui->diagramView->setScene(diagram_scene);
   ui->testsTab->set_storage(&storage);
+  ui->transformationsTab->set_system(system_manager.get());
+  ui->transformationsTab->set_save_handler(
+      [this](std::shared_ptr<AutomataBase> automata) -> Result<void> {
+        const std::string name = automata->name();
+        if (auto added = system_manager->add_automata(std::move(automata));
+            !added) {
+          return added;
+        }
+
+        refresh_library(loaded_name);
+        schedule_save();
+        statusBar()->showMessage(
+            tr("Salvo na biblioteca: %1").arg(to_qt(name)), 5000);
+        return {};
+      });
 
   ui->mainSplitter->setStretchFactor(0, 3);
   ui->mainSplitter->setStretchFactor(1, 2);
@@ -770,6 +786,7 @@ void MainWindow::sync_tabs() {
   if (!has_automata) {
     const QString reason = tr("Nenhum autômato selecionado.");
     ui->simulationTab->set_unavailable(reason);
+    ui->transformationsTab->set_unavailable(reason);
     ui->testsTab->set_unavailable(reason);
     return;
   }
@@ -780,12 +797,14 @@ void MainWindow::sync_tabs() {
            "aba.")
             .arg(to_qt(spec.name.empty() ? loaded_name : spec.name));
     ui->simulationTab->set_unavailable(reason);
+    ui->transformationsTab->set_unavailable(reason);
     ui->testsTab->set_unavailable(reason);
     return;
   }
 
   const auto automata = system_manager->find_automata(loaded_name);
   ui->simulationTab->set_automata(automata, diagram_scene->positions());
+  ui->transformationsTab->set_automata(automata);
   ui->testsTab->set_automata(automata);
 }
 

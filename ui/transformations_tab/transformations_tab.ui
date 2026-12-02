@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>TransformationsTab</class>
+ <widget class="QWidget" name="TransformationsTab">
+  <layout class="QVBoxLayout" name="rootLayout" stretch="0,0,1,0">
+   <item>
+    <layout class="QHBoxLayout" name="operationLayout" stretch="0,0,1,0">
+     <item>
+      <widget class="QLabel" name="operationLabel">
+       <property name="text">
+        <string>Operação:</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="operationCombo">
+       <item>
+        <property name="text">
+         <string>AFN/AFN-ε → AFD (subconjuntos)</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Minimizar AFD</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>ER → AFN-ε (Thompson)</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item>
+      <widget class="QStackedWidget" name="inputStack">
+       <widget class="QWidget" name="sourcePage">
+        <layout class="QHBoxLayout" name="sourceLayout">
+         <property name="leftMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QLabel" name="sourceLabel">
+           <property name="wordWrap">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+       <widget class="QWidget" name="regexPage">
+        <layout class="QHBoxLayout" name="regexLayout" stretch="0,1,0,0">
+         <property name="leftMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QLabel" name="regexLabel">
+           <property name="text">
+            <string>ER:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLineEdit" name="regexEdit">
+           <property name="toolTip">
+            <string>Símbolos separados por espaço (podem ter vários caracteres). Operadores: | união, * fecho, + uma ou mais, ? opcional, ( ) agrupamento, ε palavra vazia.</string>
+           </property>
+           <property name="placeholderText">
+            <string>ex.: ( a | b )* a b b ou ( 10 | 01 )* 11</string>
+           </property>
+           <property name="clearButtonEnabled">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="alphabetLabel">
+           <property name="text">
+            <string>Alfabeto:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="alphabetCombo"/>
+         </item>
+        </layout>
+       </widget>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="runButton">
+       <property name="text">
+        <string>Executar</string>
+       </property>
+       <property name="default">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QLabel" name="messageLabel">
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+     <property name="textInteractionFlags">
+      <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QSplitter" name="splitter">
+     <property name="orientation">
+      <enum>Qt::Orientation::Horizontal</enum>
+     </property>
+     <property name="childrenCollapsible">
+      <bool>false</bool>
+     </property>
+     <widget class="QGroupBox" name="tableGroup">
+      <property name="title">
+       <string>Tabela de transições δ</string>
+      </property>
+      <layout class="QVBoxLayout" name="tableLayout">
+       <item>
+        <widget class="QTableWidget" name="resultTable">
+         <property name="editTriggers">
+          <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QGroupBox" name="diagramGroup">
+      <property name="title">
+       <string>Diagrama</string>
+      </property>
+      <layout class="QVBoxLayout" name="diagramLayout">
+       <item>
+        <widget class="DiagramView" name="diagramView"/>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="saveLayout" stretch="1,0,2,0">
+     <item>
+      <spacer name="saveSpacer">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QLabel" name="nameLabel">
+       <property name="text">
+        <string>Nome:</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLineEdit" name="nameEdit"/>
+     </item>
+     <item>
+      <widget class="QPushButton" name="saveButton">
+       <property name="text">
+        <string>Salvar na biblioteca</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>DiagramView</class>
+   <extends>QGraphicsView</extends>
+   <header>diagram/diagram_view.h</header>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

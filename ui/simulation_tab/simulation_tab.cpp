@@ -1,6 +1,7 @@
 #include "simulation_tab/simulation_tab.h"
 #include "automatas/automata_spec.h"
 #include "common/colors.h"
+#include "common/labels.h"
 #include "common/word.h"
 #include "ui_simulation_tab.h"
 
@@ -10,19 +11,6 @@
 namespace {
 
 QString to_qt(const std::string &text) { return QString::fromStdString(text); }
-
-QString type_label(AutomataType type) {
-  switch (type) {
-  case AutomataType::DFA:
-    return QStringLiteral("AFD");
-  case AutomataType::NFA:
-    return QStringLiteral("AFN");
-  case AutomataType::eNFA:
-    return QStringLiteral("AFN-ε");
-  }
-
-  return {};
-}
 
 QString format_states(const std::vector<State> &states) {
   if (states.empty()) {
