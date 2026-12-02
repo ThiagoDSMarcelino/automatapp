@@ -1,5 +1,5 @@
-#include "transformations/thompson.h"
 #include "automatas/automata_spec.h"
+#include "transformations/converter.h"
 
 #include <map>
 #include <optional>
@@ -62,7 +62,8 @@ public:
 
     auto fragment = parse_union();
     if (fragment && m_position < m_tokens.size()) {
-      return std::unexpected("Token inesperado: '" + m_tokens[m_position] + "'");
+      return std::unexpected("Token inesperado: '" + m_tokens[m_position] +
+                             "'");
     }
 
     return fragment;
@@ -193,7 +194,8 @@ private:
     }
 
     if (!m_alphabet.contains(token)) {
-      return std::unexpected("Símbolo '" + token + "' não pertence ao alfabeto '" +
+      return std::unexpected("Símbolo '" + token +
+                             "' não pertence ao alfabeto '" +
                              m_alphabet.name() + "'");
     }
 
@@ -203,9 +205,9 @@ private:
 
 } // namespace
 
-Result<std::shared_ptr<eNFA>> thompson(const std::string &regex,
-                                       std::shared_ptr<Alphabet> alphabet,
-                                       std::string name) {
+Result<std::shared_ptr<eNFA>>
+Converter::from_regex(const std::string &regex,
+                      std::shared_ptr<Alphabet> alphabet, std::string name) {
   if (alphabet == nullptr) {
     return std::unexpected("Selecione um alfabeto");
   }
@@ -263,7 +265,7 @@ Result<std::shared_ptr<eNFA>> thompson(const std::string &regex,
     }
   }
 
-  auto built = build_automata(spec, std::move(alphabet));
+  auto built = AutomataSpec::build(spec, std::move(alphabet));
   if (!built) {
     return std::unexpected(built.error());
   }

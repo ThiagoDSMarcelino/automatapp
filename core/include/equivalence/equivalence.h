@@ -4,5 +4,8 @@
 #include "core/language_types.h"
 #include <optional>
 
-Result<std::optional<Word>> find_distinguishing_word(const AutomataBase &a,
-                                                     const AutomataBase &b);
+class Equivalence {
+public:
+  static Result<std::optional<Word>>
+  find_distinguishing_word(const AutomataBase &a, const AutomataBase &b);
+};

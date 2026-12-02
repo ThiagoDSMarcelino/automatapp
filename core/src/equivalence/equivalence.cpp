@@ -1,5 +1,5 @@
 #include "equivalence/equivalence.h"
-#include "transformations/subset_construction.h"
+#include "transformations/converter.h"
 
 #include <algorithm>
 #include <deque>
@@ -34,8 +34,9 @@ bool is_final(const DFA &dfa, const StatePtr &state) {
 
 } // namespace
 
-Result<std::optional<Word>> find_distinguishing_word(const AutomataBase &a,
-                                                     const AutomataBase &b) {
+Result<std::optional<Word>>
+Equivalence::find_distinguishing_word(const AutomataBase &a,
+                                      const AutomataBase &b) {
   const auto &symbols = a.alphabet()->symbols();
   const std::set<Symbol> symbols_a(symbols.begin(), symbols.end());
   const std::set<Symbol> symbols_b(b.alphabet()->symbols().begin(),
@@ -45,11 +46,11 @@ Result<std::optional<Word>> find_distinguishing_word(const AutomataBase &a,
                            "' têm alfabetos diferentes");
   }
 
-  auto dfa_a = to_dfa(a, a.name());
+  auto dfa_a = Converter::to_dfa(a, a.name());
   if (!dfa_a) {
     return std::unexpected(dfa_a.error());
   }
-  auto dfa_b = to_dfa(b, b.name());
+  auto dfa_b = Converter::to_dfa(b, b.name());
   if (!dfa_b) {
     return std::unexpected(dfa_b.error());
   }

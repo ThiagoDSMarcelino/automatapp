@@ -34,8 +34,6 @@ std::string transition_label(const TransitionSpec &t) {
   return "δ(" + t.from + ", " + t.symbol + ")";
 }
 
-} // namespace
-
 Result<std::shared_ptr<AutomataBase>>
 build_automata(const AutomataSpec &spec, std::shared_ptr<Alphabet> alphabet) {
   if (alphabet == nullptr) {
@@ -114,7 +112,8 @@ build_automata(const AutomataSpec &spec, std::shared_ptr<Alphabet> alphabet) {
     switch (spec.type) {
     case AutomataType::DFA:
       if (to->size() != 1) {
-        return std::unexpected(transition_label(t) + " deve ter exatamente um destino");
+        return std::unexpected(transition_label(t) +
+                               " deve ter exatamente um destino");
       }
       transition = TransitionD::Create(t.symbol, from->second, to->front());
       break;
@@ -156,16 +155,24 @@ build_automata(const AutomataSpec &spec, std::shared_ptr<Alphabet> alphabet) {
                         initial->second, std::move(*final_set));
     break;
   case AutomataType::eNFA:
-    built = eNFA::Create(spec.name, std::move(*state_set),
-                         std::move(alphabet), std::move(transitions),
-                         initial->second, std::move(*final_set));
+    built = eNFA::Create(spec.name, std::move(*state_set), std::move(alphabet),
+                         std::move(transitions), initial->second,
+                         std::move(*final_set));
     break;
   }
 
   return built;
 }
 
-AutomataSpec to_spec(const AutomataBase &automata) {
+} // namespace
+
+Result<std::shared_ptr<AutomataBase>>
+AutomataSpec::build(const AutomataSpec &spec,
+                    std::shared_ptr<Alphabet> alphabet) {
+  return build_automata(spec, std::move(alphabet));
+}
+
+AutomataSpec AutomataSpec::from(const AutomataBase &automata) {
   AutomataSpec spec;
   spec.name = automata.name();
   spec.type = automata.type();

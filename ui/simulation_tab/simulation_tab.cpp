@@ -110,7 +110,7 @@ void SimulationTab::set_automata(std::shared_ptr<const AutomataBase> current,
                                  .arg(to_qt(automata->name()).toHtmlEscaped(),
                                       type_label(automata->type())));
 
-  diagram_scene->set_spec(to_spec(*automata), true);
+  diagram_scene->set_spec(AutomataSpec::from(*automata), true);
   diagram_scene->set_positions(positions);
   ui->diagramView->fit_content();
 
@@ -152,8 +152,8 @@ void SimulationTab::on_simulate() {
   for (int row = 0; row < count; ++row) {
     const auto &step = trace->steps[row];
 
-    auto *symbol = new QTableWidgetItem(row == 0 ? tr("início")
-                                                 : to_qt(step.symbol));
+    auto *symbol =
+        new QTableWidgetItem(row == 0 ? tr("início") : to_qt(step.symbol));
     auto *next = new QTableWidgetItem(format_states(step.next));
     if (step.next.empty()) {
       next->setForeground(ErrorText);

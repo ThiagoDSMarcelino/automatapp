@@ -57,7 +57,7 @@ Result<void> load_automata(SystemManager &system, const json &item) {
     return std::unexpected("alfabeto '" + spec->alphabet + "' não encontrado");
   }
 
-  auto automata = build_automata(*spec, std::move(alphabet));
+  auto automata = AutomataSpec::build(*spec, std::move(alphabet));
   if (!automata) {
     return std::unexpected(automata.error());
   }

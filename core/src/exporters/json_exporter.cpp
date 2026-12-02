@@ -13,7 +13,7 @@ json alphabet_to_json(const Alphabet &alphabet) {
 }
 
 json automata_to_json(const AutomataBase &automata) {
-  const AutomataSpec spec = to_spec(automata);
+  const AutomataSpec spec = AutomataSpec::from(automata);
 
   json transitions = json::array();
   for (const auto &t : spec.transitions) {

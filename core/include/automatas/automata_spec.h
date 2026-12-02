@@ -21,9 +21,8 @@ struct AutomataSpec {
   std::string initial;
   std::vector<std::string> finals;
   std::vector<TransitionSpec> transitions;
+
+  static Result<std::shared_ptr<AutomataBase>>
+  build(const AutomataSpec &spec, std::shared_ptr<Alphabet> alphabet);
+  static AutomataSpec from(const AutomataBase &automata);
 };
-
-Result<std::shared_ptr<AutomataBase>>
-build_automata(const AutomataSpec &spec, std::shared_ptr<Alphabet> alphabet);
-
-AutomataSpec to_spec(const AutomataBase &automata);

@@ -33,8 +33,7 @@ Result<void> SystemManager::add_alphabet(std::shared_ptr<Alphabet> alphabet) {
   }
 
   if (find_alphabet(alphabet->name()) != nullptr) {
-    return std::unexpected("O alfabeto '" + alphabet->name() +
-                           "' já existe");
+    return std::unexpected("O alfabeto '" + alphabet->name() + "' já existe");
   }
 
   m_alphabets.push_back(std::move(alphabet));
@@ -54,8 +53,7 @@ SystemManager::replace_alphabet(const std::string &name,
   }
 
   if (alphabet->name() != name && find_alphabet(alphabet->name()) != nullptr) {
-    return std::unexpected("O alfabeto '" + alphabet->name() +
-                           "' já existe");
+    return std::unexpected("O alfabeto '" + alphabet->name() + "' já existe");
   }
 
   if (is_alphabet_in_use(name)) {
@@ -95,8 +93,7 @@ SystemManager::add_automata(std::shared_ptr<AutomataBase> automata) {
   }
 
   if (find_automata(automata->name()) != nullptr) {
-    return std::unexpected("O autômato '" + automata->name() +
-                           "' já existe");
+    return std::unexpected("O autômato '" + automata->name() + "' já existe");
   }
 
   if (find_alphabet(automata->alphabet()->name()) != automata->alphabet()) {
@@ -121,8 +118,7 @@ SystemManager::replace_automata(const std::string &name,
   }
 
   if (automata->name() != name && find_automata(automata->name()) != nullptr) {
-    return std::unexpected("O autômato '" + automata->name() +
-                           "' já existe");
+    return std::unexpected("O autômato '" + automata->name() + "' já existe");
   }
 
   if (find_alphabet(automata->alphabet()->name()) != automata->alphabet()) {
@@ -176,7 +172,7 @@ SystemManager::import_from(const SystemManager &other) {
   std::vector<std::shared_ptr<AutomataBase>> new_automatas;
   std::vector<std::string> names;
   for (const auto &automata : other.automatas()) {
-    AutomataSpec spec = to_spec(*automata);
+    AutomataSpec spec = AutomataSpec::from(*automata);
 
     const std::string base = spec.name;
     for (int n = 2; find_automata(spec.name) != nullptr ||
@@ -185,7 +181,7 @@ SystemManager::import_from(const SystemManager &other) {
       spec.name = base + " " + std::to_string(n);
     }
 
-    auto built = build_automata(spec, resolve_alphabet(spec.alphabet));
+    auto built = AutomataSpec::build(spec, resolve_alphabet(spec.alphabet));
     if (!built) {
       return std::unexpected("Autômato '" + base + "': " + built.error());
     }

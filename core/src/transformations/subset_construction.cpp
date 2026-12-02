@@ -1,5 +1,5 @@
-#include "transformations/subset_construction.h"
 #include "automatas/automata_spec.h"
+#include "transformations/converter.h"
 
 #include <algorithm>
 #include <deque>
@@ -51,8 +51,8 @@ StateGroup move_on(const AutomataBase &automata, const StateGroup &group,
 
 } // namespace
 
-Result<std::shared_ptr<DFA>> to_dfa(const AutomataBase &automata,
-                                    std::string name) {
+Result<std::shared_ptr<DFA>> Converter::to_dfa(const AutomataBase &automata,
+                                               std::string name) {
   AutomataSpec spec;
   spec.name = std::move(name);
   spec.type = AutomataType::DFA;
@@ -88,7 +88,7 @@ Result<std::shared_ptr<DFA>> to_dfa(const AutomataBase &automata,
     }
   }
 
-  auto built = build_automata(spec, automata.alphabet());
+  auto built = AutomataSpec::build(spec, automata.alphabet());
   if (!built) {
     return std::unexpected(built.error());
   }

@@ -4,9 +4,8 @@
 #include "common/labels.h"
 #include "common/transition_table.h"
 #include "diagram/diagram_scene.h"
-#include "transformations/minimization.h"
-#include "transformations/subset_construction.h"
-#include "transformations/thompson.h"
+#include "transformations/converter.h"
+#include "transformations/minimizer.h"
 #include "ui_transformations_tab.h"
 
 #include <QShowEvent>
@@ -143,12 +142,12 @@ void TransformationsTab::on_run() {
     return;
   }
 
-  Result<std::shared_ptr<AutomataBase>> built =
-      std::unexpected(std::string());
+  Result<std::shared_ptr<AutomataBase>> built = std::unexpected(std::string());
 
   switch (ui->operationCombo->currentIndex()) {
   case ToDfa:
-    if (auto dfa = to_dfa(*source, unique_name(source->name() + " (AFD)"))) {
+    if (auto dfa = Converter::to_dfa(*source,
+                                     unique_name(source->name() + " (AFD)"))) {
       built = *dfa;
     } else {
       built = std::unexpected(dfa.error());
@@ -156,8 +155,8 @@ void TransformationsTab::on_run() {
     break;
   case Minimize: {
     const auto *dfa = dynamic_cast<const DFA *>(source.get());
-    if (auto minimal =
-            minimize(*dfa, unique_name(source->name() + " (mín.)"))) {
+    if (auto minimal = Minimizer::minimize(
+            *dfa, unique_name(source->name() + " (mín.)"))) {
       built = *minimal;
     } else {
       built = std::unexpected(minimal.error());
@@ -165,10 +164,10 @@ void TransformationsTab::on_run() {
     break;
   }
   case Regex: {
-    const auto alphabet = system->find_alphabet(
-        ui->alphabetCombo->currentText().toStdString());
-    if (auto enfa = thompson(ui->regexEdit->text().toStdString(), alphabet,
-                             unique_name("ER"))) {
+    const auto alphabet =
+        system->find_alphabet(ui->alphabetCombo->currentText().toStdString());
+    if (auto enfa = Converter::from_regex(ui->regexEdit->text().toStdString(),
+                                          alphabet, unique_name("ER"))) {
       built = *enfa;
     } else {
       built = std::unexpected(enfa.error());
@@ -189,7 +188,7 @@ void TransformationsTab::on_run() {
 
 void TransformationsTab::show_result(std::shared_ptr<AutomataBase> automata) {
   result = std::move(automata);
-  const AutomataSpec spec = to_spec(*result);
+  const AutomataSpec spec = AutomataSpec::from(*result);
 
   fill_transition_table(ui->resultTable, *result);
   ui->resultTable->resizeColumnsToContents();
@@ -229,10 +228,10 @@ void TransformationsTab::on_save() {
     return;
   }
 
-  AutomataSpec spec = to_spec(*result);
+  AutomataSpec spec = AutomataSpec::from(*result);
   spec.name = name.toStdString();
 
-  auto renamed = build_automata(spec, result->alphabet());
+  auto renamed = AutomataSpec::build(spec, result->alphabet());
   if (renamed) {
     if (auto saved = save_handler(*renamed); !saved) {
       renamed = std::unexpected(saved.error());
@@ -240,8 +239,7 @@ void TransformationsTab::on_save() {
   }
 
   if (!renamed) {
-    show_message(QStringLiteral("✗ ") +
-                     to_qt(renamed.error()).toHtmlEscaped(),
+    show_message(QStringLiteral("✗ ") + to_qt(renamed.error()).toHtmlEscaped(),
                  ErrorText);
     return;
   }

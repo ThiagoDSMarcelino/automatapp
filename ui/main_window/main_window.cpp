@@ -4,11 +4,11 @@
 #include "common/transition_table.h"
 #include "diagram/diagram_scene.h"
 #include "diagram/diagram_view.h"
+#include "equivalence_tab/equivalence_tab.h"
 #include "exporters/dot_exporter.h"
 #include "exporters/json_exporter.h"
 #include "loaders/json_loader.h"
 #include "simulation_tab/simulation_tab.h"
-#include "equivalence_tab/equivalence_tab.h"
 #include "tests_tab/tests_tab.h"
 #include "transformations_tab/transformations_tab.h"
 #include "ui_main_window.h"
@@ -44,7 +44,6 @@ std::vector<std::string> parse_targets(const QString &text) {
 
   return targets;
 }
-
 
 QString documents_directory() {
   return QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
@@ -90,8 +89,8 @@ MainWindow::MainWindow(std::unique_ptr<SystemManager> manager,
 
         refresh_library(loaded_name);
         schedule_save();
-        statusBar()->showMessage(
-            tr("Salvo na biblioteca: %1").arg(to_qt(name)), 5000);
+        statusBar()->showMessage(tr("Salvo na biblioteca: %1").arg(to_qt(name)),
+                                 5000);
         return {};
       });
 
@@ -254,7 +253,7 @@ void MainWindow::on_add_automata() {
     blank.transitions.push_back({"q0", symbol, {"q0"}});
   }
 
-  auto built = build_automata(blank, alphabet);
+  auto built = AutomataSpec::build(blank, alphabet);
   if (built) {
     if (auto added = system_manager->add_automata(*built); !added) {
       built = std::unexpected(added.error());
@@ -387,8 +386,7 @@ void MainWindow::on_load_file() {
 
   auto loaded = JsonLoader().load(path.toStdString());
   if (!loaded) {
-    QMessageBox::warning(this, tr("Carregar autômatos"),
-                         to_qt(loaded.error()));
+    QMessageBox::warning(this, tr("Carregar autômatos"), to_qt(loaded.error()));
     return;
   }
 
@@ -411,10 +409,9 @@ void MainWindow::on_load_file() {
   for (std::size_t i = 0; i < imported->size(); ++i) {
     const std::string &original = (*loaded)->automatas()[i]->name();
     const std::string &name = (*imported)[i];
-    labels << (name == original
-                   ? to_qt(name)
-                   : tr("%1 (renomeado de \"%2\")")
-                         .arg(to_qt(name), to_qt(original)));
+    labels << (name == original ? to_qt(name)
+                                : tr("%1 (renomeado de \"%2\")")
+                                      .arg(to_qt(name), to_qt(original)));
   }
 
   refresh_library(imported->front());
@@ -447,7 +444,7 @@ void MainWindow::load_automata(const std::string &name) {
 
   store_layout();
 
-  spec = to_spec(*automata);
+  spec = AutomataSpec::from(*automata);
   loaded_name = name;
   has_automata = true;
   dirty = false;
@@ -818,7 +815,8 @@ void MainWindow::spec_changed() {
                                 .arg(to_qt(spec.name))
                                 .toStdString());
   } else {
-    built = build_automata(spec, system_manager->find_alphabet(spec.alphabet));
+    built =
+        AutomataSpec::build(spec, system_manager->find_alphabet(spec.alphabet));
   }
 
   if (built) {

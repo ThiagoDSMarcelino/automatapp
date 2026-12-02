@@ -44,7 +44,7 @@ const TransitionSpec *find_transition(const AutomataSpec &spec,
 }
 
 void fill_transition_table(QTableWidget *table, const AutomataBase &automata) {
-  const AutomataSpec spec = to_spec(automata);
+  const AutomataSpec spec = AutomataSpec::from(automata);
 
   std::vector<Symbol> symbols = automata.alphabet()->symbols();
   if (spec.type == AutomataType::eNFA) {
@@ -66,8 +66,7 @@ void fill_transition_table(QTableWidget *table, const AutomataBase &automata) {
     table->setVerticalHeaderItem(
         row, new QTableWidgetItem(state_label(spec, state)));
 
-    for (int column = 0; column < static_cast<int>(symbols.size());
-         ++column) {
+    for (int column = 0; column < static_cast<int>(symbols.size()); ++column) {
       auto *cell = new QTableWidgetItem;
       cell->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
       if (const auto *t = find_transition(spec, state, symbols[column])) {

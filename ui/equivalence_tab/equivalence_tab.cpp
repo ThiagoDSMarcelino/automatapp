@@ -101,8 +101,7 @@ void EquivalenceTab::refresh_combos(const QString &prefer_left) {
   if (pick_right && names.size() > 1 &&
       ui->rightCombo->currentIndex() == ui->leftCombo->currentIndex()) {
     QSignalBlocker blocker(ui->rightCombo);
-    ui->rightCombo->setCurrentIndex(ui->leftCombo->currentIndex() == 0 ? 1
-                                                                       : 0);
+    ui->rightCombo->setCurrentIndex(ui->leftCombo->currentIndex() == 0 ? 1 : 0);
   }
 
   sync_selection();
@@ -135,10 +134,10 @@ void EquivalenceTab::sync_selection() {
   ui->leftGroup->setTitle(
       left ? tr("A: %1 (%2)").arg(to_qt(left->name()), type_label(left->type()))
            : tr("A"));
-  ui->rightGroup->setTitle(right ? tr("B: %1 (%2)")
-                                       .arg(to_qt(right->name()),
-                                            type_label(right->type()))
-                                 : tr("B"));
+  ui->rightGroup->setTitle(
+      right ? tr("B: %1 (%2)")
+                  .arg(to_qt(right->name()), type_label(right->type()))
+            : tr("B"));
 
   ui->verifyButton->setEnabled(left != nullptr && right != nullptr);
   ui->swapButton->setEnabled(left != nullptr && right != nullptr);
@@ -152,7 +151,7 @@ void EquivalenceTab::show_automata(
     return;
   }
 
-  scene->set_spec(to_spec(*automata), true);
+  scene->set_spec(AutomataSpec::from(*automata), true);
   if (storage != nullptr) {
     scene->set_positions(storage->layout(automata->name()));
   }
@@ -176,7 +175,7 @@ void EquivalenceTab::on_verify() {
     return;
   }
 
-  const auto result = find_distinguishing_word(*left, *right);
+  const auto result = Equivalence::find_distinguishing_word(*left, *right);
   if (!result) {
     show_result(QStringLiteral("✗ ") + to_qt(result.error()).toHtmlEscaped(),
                 ErrorText);

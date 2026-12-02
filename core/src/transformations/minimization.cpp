@@ -1,5 +1,5 @@
-#include "transformations/minimization.h"
 #include "automatas/automata_spec.h"
+#include "transformations/minimizer.h"
 
 #include <algorithm>
 #include <deque>
@@ -42,7 +42,8 @@ std::string block_name(std::vector<State> members) {
 
 } // namespace
 
-Result<std::shared_ptr<DFA>> minimize(const DFA &dfa, std::string name) {
+Result<std::shared_ptr<DFA>> Minimizer::minimize(const DFA &dfa,
+                                                 std::string name) {
   const auto &symbols = dfa.alphabet()->symbols();
 
   std::vector<StatePtr> states{dfa.initial_state()};
@@ -81,9 +82,8 @@ Result<std::shared_ptr<DFA>> minimize(const DFA &dfa, std::string name) {
       for (const std::size_t target : delta[i]) {
         signature.push_back(block[target]);
       }
-      refined[i] =
-          signatures.emplace(std::move(signature), signatures.size())
-              .first->second;
+      refined[i] = signatures.emplace(std::move(signature), signatures.size())
+                       .first->second;
     }
 
     block = std::move(refined);
@@ -136,7 +136,7 @@ Result<std::shared_ptr<DFA>> minimize(const DFA &dfa, std::string name) {
     }
   }
 
-  auto built = build_automata(spec, dfa.alphabet());
+  auto built = AutomataSpec::build(spec, dfa.alphabet());
   if (!built) {
     return std::unexpected(built.error());
   }
