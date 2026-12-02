@@ -5,9 +5,11 @@
 #include "ui_tests_tab.h"
 
 #include <QInputDialog>
+#include <QtConcurrent/QtConcurrentRun>
 #include <QMessageBox>
 #include <QStringList>
 #include <algorithm>
+#include <utility>
 
 namespace {
 
@@ -30,8 +32,13 @@ QStringList foreign_symbols(const Word &word, const Alphabet &alphabet) {
 
 } // namespace
 
-TestsTab::TestsTab(QWidget *parent) : QWidget(parent), ui(new Ui::TestsTab) {
+TestsTab::TestsTab(QWidget *parent)
+    : QWidget(parent), ui(new Ui::TestsTab),
+      run_watcher(new QFutureWatcher<std::shared_ptr<TestResult>>(this)) {
   ui->setupUi(this);
+
+  connect(run_watcher, &QFutureWatcherBase::finished, this,
+          &TestsTab::on_run_finished);
 
   ui->splitter->setStretchFactor(0, 1);
   ui->splitter->setStretchFactor(1, 3);
@@ -148,6 +155,7 @@ void TestsTab::render_cases() {
 }
 
 void TestsTab::clear_results() {
+  ++generation;
   {
     QSignalBlocker blocker(ui->caseTable);
     for (int row = 0; row < ui->caseTable->rowCount(); ++row) {
@@ -176,7 +184,8 @@ void TestsTab::update_buttons() {
   ui->removeBatteryButton->setEnabled(has_battery);
   ui->addCaseButton->setEnabled(has_battery);
   ui->removeCaseButton->setEnabled(has_battery && has_case);
-  ui->runButton->setEnabled(has_battery && ui->caseTable->rowCount() > 0);
+  ui->runButton->setEnabled(has_battery && ui->caseTable->rowCount() > 0 &&
+                            !run_watcher->isRunning());
 }
 
 void TestsTab::save() {
@@ -312,7 +321,8 @@ void TestsTab::on_case_changed(QTableWidgetItem *item) {
 
 void TestsTab::on_run() {
   BatterySpec *battery = current_battery();
-  if (battery == nullptr || automata == nullptr || battery->cases.isEmpty()) {
+  if (battery == nullptr || automata == nullptr || battery->cases.isEmpty() ||
+      run_watcher->isRunning()) {
     return;
   }
 
@@ -321,24 +331,50 @@ void TestsTab::on_run() {
     words.push_back(parse_word(test_case.word));
   }
 
-  TestBattery runner(battery->name.toStdString(), words, automata);
-  const auto result = runner.run();
-  const auto &items = result->itens();
-
   clear_results();
+  running_generation = generation;
+  ui->runButton->setEnabled(false);
+  ui->summaryLabel->setText(tr("Executando…"));
+  set_summary_color(palette().color(QPalette::WindowText));
+
+  run_watcher->setFuture(
+      QtConcurrent::run([name = battery->name.toStdString(), words,
+                         current = automata]() mutable {
+        return TestBattery(name, words, current).run();
+      }));
+}
+
+void TestsTab::on_run_finished() {
+  const auto result = run_watcher->result();
+  const bool stale = running_generation != generation;
+  update_buttons();
+
+  BatterySpec *battery = current_battery();
+  if (stale || battery == nullptr || automata == nullptr ||
+      std::cmp_not_equal(result->itens().size(), battery->cases.size())) {
+    ui->summaryLabel->clear();
+    return;
+  }
+
+  show_results(*battery, *result);
+}
+
+void TestsTab::show_results(const BatterySpec &battery,
+                            const TestResult &result) {
+  const auto &items = result.itens();
 
   int hits = 0;
   QSignalBlocker blocker(ui->caseTable);
-  for (int row = 0; row < battery->cases.size(); ++row) {
+  for (int row = 0; row < battery.cases.size(); ++row) {
     const bool accepted = items[row].is_valid();
-    const bool hit = accepted == battery->cases[row].expected;
+    const bool hit = accepted == battery.cases[row].expected;
     hits += hit ? 1 : 0;
 
     auto *obtained = ui->caseTable->item(row, ObtainedColumn);
     obtained->setText(verdict_text(accepted));
 
     const QStringList foreign =
-        foreign_symbols(words[row], *automata->alphabet());
+        foreign_symbols(items[row].word(), *automata->alphabet());
     if (!foreign.isEmpty()) {
       obtained->setText(obtained->text() + QStringLiteral(" ⚠"));
       obtained->setToolTip(tr("Símbolo(s) fora do alfabeto: %1")
@@ -356,15 +392,18 @@ void TestsTab::on_run() {
     }
   }
 
-  const int total = static_cast<int>(battery->cases.size());
+  const int total = static_cast<int>(battery.cases.size());
   const int misses = total - hits;
   ui->summaryLabel->setText(
       tr("<b>%1/%2 acertos</b> · %3 divergência(s)")
           .arg(hits)
           .arg(total)
           .arg(misses));
+  set_summary_color(misses == 0 ? OkText : ErrorText);
+}
 
-  QPalette palette = ui->summaryLabel->palette();
-  palette.setColor(QPalette::WindowText, misses == 0 ? OkText : ErrorText);
-  ui->summaryLabel->setPalette(palette);
+void TestsTab::set_summary_color(const QColor &color) {
+  QPalette summary_palette = ui->summaryLabel->palette();
+  summary_palette.setColor(QPalette::WindowText, color);
+  ui->summaryLabel->setPalette(summary_palette);
 }

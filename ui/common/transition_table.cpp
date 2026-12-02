@@ -63,8 +63,8 @@ void fill_transition_table(QTableWidget *table, const AutomataBase &automata) {
 
   for (int row = 0; row < static_cast<int>(spec.states.size()); ++row) {
     const std::string &state = spec.states[row];
-    table->setVerticalHeaderItem(row,
-                                 new QTableWidgetItem(state_label(spec, state)));
+    table->setVerticalHeaderItem(
+        row, new QTableWidgetItem(state_label(spec, state)));
 
     for (int column = 0; column < static_cast<int>(symbols.size());
          ++column) {

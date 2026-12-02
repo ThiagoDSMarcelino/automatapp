@@ -4,6 +4,9 @@
 #include "automatas/automata_base.h"
 #include "storage/storage.h"
 #include "tests_tab/battery_spec.h"
+#include "testing/test_result.h"
+#include <QColor>
+#include <QFutureWatcher>
 #include <QList>
 #include <QWidget>
 #include <memory>
@@ -32,6 +35,9 @@ private:
   std::shared_ptr<AutomataBase> automata;
   std::string automata_name;
   QList<BatterySpec> batteries;
+  QFutureWatcher<std::shared_ptr<TestResult>> *run_watcher;
+  quint64 generation = 0;
+  quint64 running_generation = 0;
 
   BatterySpec *current_battery();
   void render_batteries(int select);
@@ -47,6 +53,9 @@ private:
   void on_remove_case();
   void on_case_changed(QTableWidgetItem *item);
   void on_run();
+  void on_run_finished();
+  void show_results(const BatterySpec &battery, const TestResult &result);
+  void set_summary_color(const QColor &color);
 };
 
 #endif // TESTS_TAB_H

@@ -1,4 +1,4 @@
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Concurrent)
 
 qt_standard_project_setup()
 qt_add_executable(automatapp main.cpp
@@ -18,5 +18,5 @@ qt_add_executable(automatapp main.cpp
 
 target_include_directories(automatapp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
-target_link_libraries(automatapp PRIVATE automata_core Qt6::Widgets)
+target_link_libraries(automatapp PRIVATE automata_core Qt6::Widgets Qt6::Concurrent)
 target_compile_options(automatapp PRIVATE -Wall -Wextra -Wpedantic -Wshadow)
