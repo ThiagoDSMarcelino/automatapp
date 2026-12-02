@@ -13,6 +13,10 @@ namespace {
 using StateGroup = std::set<std::shared_ptr<State>>;
 
 std::string group_name(const StateGroup &group) {
+  if (group.empty()) {
+    return "∅";
+  }
+
   std::vector<State> names;
   names.reserve(group.size());
   for (const auto &state : group) {
@@ -75,10 +79,6 @@ Result<std::shared_ptr<DFA>> to_dfa(const AutomataBase &automata,
 
     for (const auto &symbol : automata.alphabet()->symbols()) {
       StateGroup next = move_on(automata, group, symbol);
-      if (next.empty()) {
-        continue;
-      }
-
       std::string to = group_name(next);
       if (seen.insert(to).second) {
         pending.push_back(std::move(next));

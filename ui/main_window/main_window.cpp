@@ -232,8 +232,11 @@ void MainWindow::on_add_automata() {
     alphabet = system_manager->alphabets().front();
   }
 
-  const AutomataSpec blank{
+  AutomataSpec blank{
       name, AutomataType::DFA, alphabet->name(), {"q0"}, "q0", {}, {}};
+  for (const auto &symbol : alphabet->symbols()) {
+    blank.transitions.push_back({"q0", symbol, {"q0"}});
+  }
 
   auto built = build_automata(blank, alphabet);
   if (built) {
@@ -678,6 +681,12 @@ void MainWindow::render_transitions() {
 
       const auto *t = find_transition(spec, state, symbol);
       if (t == nullptr) {
+        if (spec.type == AutomataType::DFA && alphabet != nullptr &&
+            alphabet->contains(symbol)) {
+          cell->setBackground(ErrorBackground);
+          cell->setToolTip(
+              tr("Transição não definida: o AFD deve ser completo"));
+        }
         continue;
       }
 
@@ -749,20 +758,6 @@ void MainWindow::spec_changed() {
 
   dirty = false;
   add_message(ui->validationList, tr("✓ Autômato válido e salvo"), OkText);
-
-  if (spec.type == AutomataType::DFA) {
-    const auto alphabet = system_manager->find_alphabet(spec.alphabet);
-    const auto defined = static_cast<int>(spec.transitions.size());
-    const auto expected =
-        static_cast<int>(spec.states.size() * alphabet->symbols().size());
-    if (defined < expected) {
-      add_message(ui->validationList,
-                  tr("ℹ AFD parcial: %1 transição(ões) não definida(s); a "
-                     "palavra é rejeitada ao cair nelas")
-                      .arg(expected - defined),
-                  InfoText);
-    }
-  }
 
   if (spec.finals.empty()) {
     add_message(

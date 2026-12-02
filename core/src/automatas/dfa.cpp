@@ -1,5 +1,7 @@
 #include "automatas/dfa.h"
 
+#include <set>
+#include <string>
 #include <utility>
 
 DFA::DFA(std::string name, std::unique_ptr<StateSet> states,
@@ -26,6 +28,36 @@ DFA::Create(std::string name, std::unique_ptr<StateSet> states,
                         final_states);
   if (!valid) {
     return std::unexpected(valid.error());
+  }
+
+  std::set<std::pair<std::shared_ptr<State>, Symbol>> defined;
+  for (const auto &transition : base_transitions) {
+    defined.emplace(transition->from(), transition->symbol());
+  }
+
+  std::size_t missing = 0;
+  std::string first_missing;
+  for (const auto &state : *states) {
+    for (const auto &symbol : alphabet->symbols()) {
+      if (defined.contains({state, symbol})) {
+        continue;
+      }
+
+      if (missing++ == 0) {
+        first_missing = "δ(" + *state + ", " + symbol + ")";
+      }
+    }
+  }
+
+  if (missing == 1) {
+    return std::unexpected("AFD incompleto: " + first_missing +
+                           " não definida");
+  }
+
+  if (missing > 1) {
+    return std::unexpected("AFD incompleto: " + std::to_string(missing) +
+                           " transição(ões) não definida(s), ex.: " +
+                           first_missing);
   }
 
   return std::shared_ptr<DFA>(

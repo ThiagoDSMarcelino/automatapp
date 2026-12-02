@@ -93,7 +93,6 @@ Result<std::shared_ptr<DFA>> minimize(const DFA &dfa, std::string name) {
     block_count = signatures.size();
   }
 
-  const std::size_t dead = block[sink];
   std::vector<std::vector<State>> members(block_count);
   for (std::size_t i = 0; i < sink; ++i) {
     members[block[i]].push_back(*states[i]);
@@ -126,16 +125,8 @@ Result<std::shared_ptr<DFA>> minimize(const DFA &dfa, std::string name) {
       spec.finals.push_back(from);
     }
 
-    if (current == dead) {
-      continue;
-    }
-
     for (std::size_t k = 0; k < symbols.size(); ++k) {
       const std::size_t target = block[delta[representative[current]][k]];
-      if (target == dead) {
-        continue;
-      }
-
       if (!seen[target]) {
         seen[target] = true;
         pending.push_back(target);
