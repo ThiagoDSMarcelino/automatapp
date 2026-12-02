@@ -57,12 +57,12 @@ public:
 
   Result<Fragment> parse() {
     if (m_tokens.empty()) {
-      return std::unexpected("Regular expression is empty");
+      return std::unexpected("A expressão regular está vazia");
     }
 
     auto fragment = parse_union();
     if (fragment && m_position < m_tokens.size()) {
-      return std::unexpected("Unexpected '" + m_tokens[m_position] + "'");
+      return std::unexpected("Token inesperado: '" + m_tokens[m_position] + "'");
     }
 
     return fragment;
@@ -133,10 +133,10 @@ private:
 
     if (!result) {
       if (m_position < m_tokens.size()) {
-        return std::unexpected("Missing operand before '" +
+        return std::unexpected("Falta um operando antes de '" +
                                m_tokens[m_position] + "'");
       }
-      return std::unexpected("Missing operand at the end");
+      return std::unexpected("Falta um operando no final");
     }
 
     return *result;
@@ -177,14 +177,14 @@ private:
         return inner;
       }
       if (!peek(")")) {
-        return std::unexpected("Missing ')'");
+        return std::unexpected("Falta ')'");
       }
       ++m_position;
       return inner;
     }
 
     if (is_operator(token.front()) && token.size() == 1) {
-      return std::unexpected("Missing operand before '" + token + "'");
+      return std::unexpected("Falta um operando antes de '" + token + "'");
     }
 
     ++m_position;
@@ -193,7 +193,7 @@ private:
     }
 
     if (!m_alphabet.contains(token)) {
-      return std::unexpected("Symbol '" + token + "' is not in alphabet '" +
+      return std::unexpected("Símbolo '" + token + "' não pertence ao alfabeto '" +
                              m_alphabet.name() + "'");
     }
 
@@ -207,7 +207,7 @@ Result<std::shared_ptr<eNFA>> thompson(const std::string &regex,
                                        std::shared_ptr<Alphabet> alphabet,
                                        std::string name) {
   if (alphabet == nullptr) {
-    return std::unexpected("Select an alphabet");
+    return std::unexpected("Selecione um alfabeto");
   }
 
   ThompsonBuilder builder(tokenize(regex), *alphabet);

@@ -14,7 +14,7 @@ TransitionN::Create(Symbol symbol, std::shared_ptr<State> from,
   }
 
   if (symbol == Epsilon) {
-    return std::unexpected("Nondeterministic transition symbol cannot be " +
+    return std::unexpected("O símbolo de uma transição não determinística não pode ser " +
                            Epsilon);
   }
 

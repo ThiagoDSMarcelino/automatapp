@@ -14,7 +14,7 @@ TransitionD::Create(Symbol symbol, std::shared_ptr<State> from,
   }
 
   if (symbol == Epsilon) {
-    return std::unexpected("Deterministic transition symbol cannot be " +
+    return std::unexpected("O símbolo de uma transição determinística não pode ser " +
                            Epsilon);
   }
 

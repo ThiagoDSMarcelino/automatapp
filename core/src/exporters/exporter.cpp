@@ -14,12 +14,12 @@ Exporter::write_atomically(const std::string &path,
   {
     std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
     if (!out) {
-      return std::unexpected("Cannot open '" + path + ".tmp' for writing");
+      return std::unexpected("Não foi possível abrir '" + path + ".tmp' para escrita");
     }
 
     write(out);
     if (!out.flush()) {
-      return std::unexpected("Cannot write '" + path + ".tmp'");
+      return std::unexpected("Não foi possível escrever '" + path + ".tmp'");
     }
   }
 
@@ -28,7 +28,7 @@ Exporter::write_atomically(const std::string &path,
   if (error) {
     const std::string reason = error.message();
     std::filesystem::remove(temporary, error);
-    return std::unexpected("Cannot replace '" + path + "': " + reason);
+    return std::unexpected("Não foi possível substituir '" + path + "': " + reason);
   }
 
   return {};

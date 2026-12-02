@@ -11,20 +11,20 @@ Result<void>
 Transition::Validate(const Symbol &symbol, const std::shared_ptr<State> &from,
                      const std::vector<std::shared_ptr<State>> &to) {
   if (symbol.empty()) {
-    return std::unexpected("Transition symbol cannot be empty");
+    return std::unexpected("O símbolo da transição não pode ser vazio");
   }
 
   if (from == nullptr) {
-    return std::unexpected("Transition from state cannot be NULL");
+    return std::unexpected("O estado de origem da transição não pode ser nulo");
   }
 
   if (to.empty()) {
-    return std::unexpected("Transition must have at least one target state");
+    return std::unexpected("A transição precisa ter pelo menos um estado de destino");
   }
 
   for (const auto &state : to) {
     if (state == nullptr) {
-      return std::unexpected("Transition target state cannot be NULL");
+      return std::unexpected("O estado de destino da transição não pode ser nulo");
     }
   }
 

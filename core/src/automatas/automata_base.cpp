@@ -50,65 +50,65 @@ Result<void> AutomataBase::Validate(
     const std::shared_ptr<State> &initial_state,
     const std::unique_ptr<StateSet> &final_states) {
   if (name.empty()) {
-    return std::unexpected("Automata name cannot be empty");
+    return std::unexpected("O nome do autômato não pode ser vazio");
   }
 
   if (states == nullptr) {
-    return std::unexpected("Automata states cannot be NULL");
+    return std::unexpected("Os estados do autômato não podem ser nulos");
   }
 
   if (alphabet == nullptr) {
-    return std::unexpected("Automata alphabet cannot be NULL");
+    return std::unexpected("O alfabeto do autômato não pode ser nulo");
   }
 
   if (initial_state == nullptr) {
-    return std::unexpected("Automata initial state cannot be NULL");
+    return std::unexpected("O estado inicial do autômato não pode ser nulo");
   }
 
   if (!states->contains(initial_state)) {
     return std::unexpected(
-        "Automata initial state does not belong to the Automata");
+        "O estado inicial não pertence ao autômato");
   }
 
   if (final_states == nullptr) {
-    return std::unexpected("Automata final states cannot be NULL");
+    return std::unexpected("Os estados finais do autômato não podem ser nulos");
   }
 
   for (const auto &state : *final_states) {
     if (!states->contains(state)) {
       return std::unexpected(
-          "One of the Automata final states does not belong to the Automata");
+          "Um dos estados finais não pertence ao autômato");
     }
   }
 
   std::set<std::pair<std::shared_ptr<State>, std::string>> seen;
   for (const auto &transition : transitions) {
     if (transition == nullptr) {
-      return std::unexpected("Automata transition cannot be NULL");
+      return std::unexpected("A transição do autômato não pode ser nula");
     }
 
     const Symbol &symbol = transition->symbol();
     if (symbol != Epsilon && !alphabet->contains(symbol)) {
-      return std::unexpected("Symbol '" + symbol + "' is not in alphabet '" +
+      return std::unexpected("Símbolo '" + symbol + "' não pertence ao alfabeto '" +
                              alphabet->name() + "'");
     }
 
     auto pair = std::make_pair(transition->from(), transition->symbol());
     if (!seen.insert(pair).second) {
-      return std::unexpected("Duplicate transition from state " +
-                             *transition->from() + " for symbol " +
+      return std::unexpected("Transição duplicada a partir do estado " +
+                             *transition->from() + " com o símbolo " +
                              transition->symbol());
     }
 
     if (!states->contains(transition->from())) {
       return std::unexpected(
-          "Transition origin state does not belong to the Automata");
+          "O estado de origem da transição não pertence ao autômato");
     }
 
     for (const auto &destination : transition->to()) {
       if (!states->contains(destination)) {
         return std::unexpected(
-            "Transition destination state does not belong to the Automata");
+            "O estado de destino da transição não pertence ao autômato");
       }
     }
   }
@@ -132,7 +132,7 @@ AutomataBase::epsilon_closure(std::set<std::shared_ptr<State>> states) const {
 Result<SimulationTrace> AutomataBase::simulate(const Word &word) const {
   for (const auto &symbol : word) {
     if (!m_alphabet->contains(symbol)) {
-      return std::unexpected("Alphabet do not contains " + symbol);
+      return std::unexpected("O alfabeto não contém o símbolo '" + symbol + "'");
     }
   }
 

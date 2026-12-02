@@ -14,7 +14,7 @@ namespace {
 Result<AutomataSpec> spec_from_json(const json &item) {
   const auto type = parse_automata_type(item.at("type").get<std::string>());
   if (!type) {
-    return std::unexpected("unknown type '" +
+    return std::unexpected("tipo desconhecido '" +
                            item.at("type").get<std::string>() + "'");
   }
 
@@ -54,7 +54,7 @@ Result<void> load_automata(SystemManager &system, const json &item) {
 
   auto alphabet = system.find_alphabet(spec->alphabet);
   if (alphabet == nullptr) {
-    return std::unexpected("alphabet '" + spec->alphabet + "' not found");
+    return std::unexpected("alfabeto '" + spec->alphabet + "' não encontrado");
   }
 
   auto automata = build_automata(*spec, std::move(alphabet));
@@ -71,7 +71,7 @@ Result<std::unique_ptr<SystemManager>>
 JsonLoader::load(const std::string &path) const {
   std::ifstream in(utf8_path(path), std::ios::binary);
   if (!in) {
-    return std::unexpected("Cannot open '" + path + "'");
+    return std::unexpected("Não foi possível abrir '" + path + "'");
   }
 
   try {
@@ -79,7 +79,7 @@ JsonLoader::load(const std::string &path) const {
 
     const int version = root.at("version").get<int>();
     if (version != JSON_FORMAT_VERSION) {
-      return std::unexpected("Unsupported file version " +
+      return std::unexpected("Versão de arquivo não suportada: " +
                              std::to_string(version));
     }
 
@@ -88,7 +88,7 @@ JsonLoader::load(const std::string &path) const {
     const auto &alphabets = root.at("alphabets");
     for (std::size_t i = 0; i < alphabets.size(); ++i) {
       if (auto loaded = load_alphabet(*system, alphabets[i]); !loaded) {
-        return std::unexpected("Alphabet #" + std::to_string(i + 1) + ": " +
+        return std::unexpected("Alfabeto nº " + std::to_string(i + 1) + ": " +
                                loaded.error());
       }
     }
@@ -97,13 +97,13 @@ JsonLoader::load(const std::string &path) const {
     for (std::size_t i = 0; i < automatas.size(); ++i) {
       if (auto loaded = load_automata(*system, automatas[i]); !loaded) {
         return std::unexpected(
-            "Automata '" + automatas[i].value("name", std::to_string(i + 1)) +
+            "Autômato '" + automatas[i].value("name", std::to_string(i + 1)) +
             "': " + loaded.error());
       }
     }
 
     return system;
   } catch (const json::exception &error) {
-    return std::unexpected("Invalid JSON in '" + path + "': " + error.what());
+    return std::unexpected("JSON inválido em '" + path + "': " + error.what());
   }
 }

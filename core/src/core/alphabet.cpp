@@ -10,25 +10,25 @@ Alphabet::Alphabet(std::string name, std::vector<Symbol> symbols)
 Result<std::shared_ptr<Alphabet>> Alphabet::Create(std::string name,
                                                    std::vector<Symbol> symbols) {
   if (name.empty()) {
-    return std::unexpected("Alphabet name cannot be empty");
+    return std::unexpected("O nome do alfabeto não pode ser vazio");
   }
 
   if (symbols.empty()) {
-    return std::unexpected("Alphabet must have at least one symbol");
+    return std::unexpected("O alfabeto precisa ter pelo menos um símbolo");
   }
 
   std::unordered_set<Symbol> seen;
   for (const auto &symbol : symbols) {
     if (symbol.empty()) {
-      return std::unexpected("Alphabet symbols cannot be empty");
+      return std::unexpected("Os símbolos do alfabeto não podem ser vazios");
     }
 
     if (symbol == Epsilon) {
-      return std::unexpected("Alphabet cannot contain " + Epsilon);
+      return std::unexpected("O alfabeto não pode conter " + Epsilon);
     }
 
     if (!seen.insert(symbol).second) {
-      return std::unexpected("Duplicate symbol in alphabet: " + symbol);
+      return std::unexpected("Símbolo duplicado no alfabeto: " + symbol);
     }
   }
 

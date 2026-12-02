@@ -26,12 +26,12 @@ bool SystemManager::is_alphabet_in_use(const std::string &name) const {
 
 Result<void> SystemManager::add_alphabet(std::shared_ptr<Alphabet> alphabet) {
   if (alphabet == nullptr) {
-    return std::unexpected("Alphabet cannot be NULL");
+    return std::unexpected("O alfabeto não pode ser nulo");
   }
 
   if (find_alphabet(alphabet->name()) != nullptr) {
-    return std::unexpected("Alphabet '" + alphabet->name() +
-                           "' already exists");
+    return std::unexpected("O alfabeto '" + alphabet->name() +
+                           "' já existe");
   }
 
   m_alphabets.push_back(std::move(alphabet));
@@ -42,22 +42,22 @@ Result<void>
 SystemManager::replace_alphabet(const std::string &name,
                                 std::shared_ptr<Alphabet> alphabet) {
   if (alphabet == nullptr) {
-    return std::unexpected("Alphabet cannot be NULL");
+    return std::unexpected("O alfabeto não pode ser nulo");
   }
 
   auto it = std::ranges::find_if(m_alphabets, by_name(name));
   if (it == m_alphabets.end()) {
-    return std::unexpected("Alphabet '" + name + "' does not exist");
+    return std::unexpected("O alfabeto '" + name + "' não existe");
   }
 
   if (alphabet->name() != name && find_alphabet(alphabet->name()) != nullptr) {
-    return std::unexpected("Alphabet '" + alphabet->name() +
-                           "' already exists");
+    return std::unexpected("O alfabeto '" + alphabet->name() +
+                           "' já existe");
   }
 
   if (is_alphabet_in_use(name)) {
-    return std::unexpected("Alphabet '" + name +
-                           "' is used by an automata and cannot be changed");
+    return std::unexpected("O alfabeto '" + name +
+                           "' é usado por um autômato e não pode ser alterado");
   }
 
   *it = std::move(alphabet);
@@ -67,12 +67,12 @@ SystemManager::replace_alphabet(const std::string &name,
 Result<void> SystemManager::remove_alphabet(const std::string &name) {
   auto it = std::ranges::find_if(m_alphabets, by_name(name));
   if (it == m_alphabets.end()) {
-    return std::unexpected("Alphabet '" + name + "' does not exist");
+    return std::unexpected("O alfabeto '" + name + "' não existe");
   }
 
   if (is_alphabet_in_use(name)) {
-    return std::unexpected("Alphabet '" + name +
-                           "' is used by an automata and cannot be removed");
+    return std::unexpected("O alfabeto '" + name +
+                           "' é usado por um autômato e não pode ser removido");
   }
 
   m_alphabets.erase(it);
@@ -88,17 +88,17 @@ SystemManager::find_automata(const std::string &name) const {
 Result<void>
 SystemManager::add_automata(std::shared_ptr<AutomataBase> automata) {
   if (automata == nullptr) {
-    return std::unexpected("Automata cannot be NULL");
+    return std::unexpected("O autômato não pode ser nulo");
   }
 
   if (find_automata(automata->name()) != nullptr) {
-    return std::unexpected("Automata '" + automata->name() +
-                           "' already exists");
+    return std::unexpected("O autômato '" + automata->name() +
+                           "' já existe");
   }
 
   if (find_alphabet(automata->alphabet()->name()) != automata->alphabet()) {
-    return std::unexpected("Alphabet '" + automata->alphabet()->name() +
-                           "' is not registered");
+    return std::unexpected("O alfabeto '" + automata->alphabet()->name() +
+                           "' não está cadastrado");
   }
 
   m_automatas.push_back(std::move(automata));
@@ -109,22 +109,22 @@ Result<void>
 SystemManager::replace_automata(const std::string &name,
                                 std::shared_ptr<AutomataBase> automata) {
   if (automata == nullptr) {
-    return std::unexpected("Automata cannot be NULL");
+    return std::unexpected("O autômato não pode ser nulo");
   }
 
   auto it = std::ranges::find_if(m_automatas, by_name(name));
   if (it == m_automatas.end()) {
-    return std::unexpected("Automata '" + name + "' does not exist");
+    return std::unexpected("O autômato '" + name + "' não existe");
   }
 
   if (automata->name() != name && find_automata(automata->name()) != nullptr) {
-    return std::unexpected("Automata '" + automata->name() +
-                           "' already exists");
+    return std::unexpected("O autômato '" + automata->name() +
+                           "' já existe");
   }
 
   if (find_alphabet(automata->alphabet()->name()) != automata->alphabet()) {
-    return std::unexpected("Alphabet '" + automata->alphabet()->name() +
-                           "' is not registered");
+    return std::unexpected("O alfabeto '" + automata->alphabet()->name() +
+                           "' não está cadastrado");
   }
 
   *it = std::move(automata);
@@ -134,7 +134,7 @@ SystemManager::replace_automata(const std::string &name,
 Result<void> SystemManager::remove_automata(const std::string &name) {
   auto it = std::ranges::find_if(m_automatas, by_name(name));
   if (it == m_automatas.end()) {
-    return std::unexpected("Automata '" + name + "' does not exist");
+    return std::unexpected("O autômato '" + name + "' não existe");
   }
 
   m_automatas.erase(it);

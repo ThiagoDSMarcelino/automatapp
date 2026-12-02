@@ -41,8 +41,8 @@ Result<std::optional<Word>> find_distinguishing_word(const AutomataBase &a,
   const std::set<Symbol> symbols_b(b.alphabet()->symbols().begin(),
                                    b.alphabet()->symbols().end());
   if (symbols_a != symbols_b) {
-    return std::unexpected("Automata '" + a.name() + "' and '" + b.name() +
-                           "' have different alphabets");
+    return std::unexpected("Os autômatos '" + a.name() + "' e '" + b.name() +
+                           "' têm alfabetos diferentes");
   }
 
   auto dfa_a = to_dfa(a, a.name());

@@ -12,15 +12,15 @@ StateSet::Create(std::vector<std::shared_ptr<State>> states) {
   std::unordered_set<std::shared_ptr<State>> seen;
   for (const auto &state : states) {
     if (state == nullptr) {
-      return std::unexpected("State cannot be NULL");
+      return std::unexpected("O estado não pode ser nulo");
     }
 
     if (state->empty()) {
-      return std::unexpected("State name cannot be empty");
+      return std::unexpected("O nome do estado não pode ser vazio");
     }
 
     if (!seen.insert(state).second) {
-      return std::unexpected("Duplicate state in list: " + *state);
+      return std::unexpected("Estado duplicado na lista: " + *state);
     }
   }
 

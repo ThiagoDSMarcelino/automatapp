@@ -21,7 +21,7 @@ resolve_states(const StateMap &by_name, const std::vector<std::string> &names) {
   for (const auto &name : names) {
     auto it = by_name.find(name);
     if (it == by_name.end()) {
-      return std::unexpected("State '" + name + "' does not exist");
+      return std::unexpected("O estado '" + name + "' não existe");
     }
 
     resolved.push_back(it->second);
@@ -39,47 +39,47 @@ std::string transition_label(const TransitionSpec &t) {
 Result<std::shared_ptr<AutomataBase>>
 build_automata(const AutomataSpec &spec, std::shared_ptr<Alphabet> alphabet) {
   if (alphabet == nullptr) {
-    return std::unexpected("Select an alphabet");
+    return std::unexpected("Selecione um alfabeto");
   }
 
   if (!spec.alphabet.empty() && spec.alphabet != alphabet->name()) {
-    return std::unexpected("Alphabet '" + spec.alphabet +
-                           "' does not match '" + alphabet->name() + "'");
+    return std::unexpected("O alfabeto '" + spec.alphabet +
+                           "' não corresponde a '" + alphabet->name() + "'");
   }
 
   if (spec.states.empty()) {
-    return std::unexpected("Automata must have at least one state");
+    return std::unexpected("O autômato precisa ter pelo menos um estado");
   }
 
   StateMap by_name;
   std::vector<std::shared_ptr<State>> states;
   for (const auto &name : spec.states) {
     if (name.empty()) {
-      return std::unexpected("State name cannot be empty");
+      return std::unexpected("O nome do estado não pode ser vazio");
     }
 
     auto state = std::make_shared<State>(name);
     if (!by_name.emplace(name, state).second) {
-      return std::unexpected("Duplicate state '" + name + "'");
+      return std::unexpected("Estado duplicado '" + name + "'");
     }
 
     states.push_back(std::move(state));
   }
 
   if (spec.initial.empty()) {
-    return std::unexpected("Set the initial state");
+    return std::unexpected("Defina o estado inicial");
   }
 
   auto initial = by_name.find(spec.initial);
   if (initial == by_name.end()) {
-    return std::unexpected("Initial state '" + spec.initial +
-                           "' does not exist");
+    return std::unexpected("O estado inicial '" + spec.initial +
+                           "' não existe");
   }
 
   std::unordered_set<std::string> seen_finals;
   for (const auto &name : spec.finals) {
     if (!seen_finals.insert(name).second) {
-      return std::unexpected("Duplicate final state '" + name + "'");
+      return std::unexpected("Estado final duplicado '" + name + "'");
     }
   }
 
@@ -102,7 +102,7 @@ build_automata(const AutomataSpec &spec, std::shared_ptr<Alphabet> alphabet) {
   for (const auto &t : spec.transitions) {
     auto from = by_name.find(t.from);
     if (from == by_name.end()) {
-      return std::unexpected("State '" + t.from + "' does not exist");
+      return std::unexpected("O estado '" + t.from + "' não existe");
     }
 
     auto to = resolve_states(by_name, t.to);
@@ -114,7 +114,7 @@ build_automata(const AutomataSpec &spec, std::shared_ptr<Alphabet> alphabet) {
     switch (spec.type) {
     case AutomataType::DFA:
       if (to->size() != 1) {
-        return std::unexpected(transition_label(t) + " must have exactly one target");
+        return std::unexpected(transition_label(t) + " deve ter exatamente um destino");
       }
       transition = TransitionD::Create(t.symbol, from->second, to->front());
       break;
@@ -143,7 +143,7 @@ build_automata(const AutomataSpec &spec, std::shared_ptr<Alphabet> alphabet) {
   };
 
   Result<std::shared_ptr<AutomataBase>> built =
-      std::unexpected("Unknown automaton type");
+      std::unexpected("Tipo de autômato desconhecido");
   switch (spec.type) {
   case AutomataType::DFA:
     built = DFA::Create(spec.name, std::move(*state_set), std::move(alphabet),
