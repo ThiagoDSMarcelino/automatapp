@@ -2,15 +2,15 @@
 #define TESTS_TAB_H
 
 #include "automatas/automata_base.h"
-#include "storage/storage.h"
-#include "tests_tab/battery_spec.h"
+#include "core/system_manager.h"
+#include "testing/battery_spec.h"
 #include "testing/test_result.h"
 #include <QColor>
 #include <QFutureWatcher>
-#include <QList>
 #include <QWidget>
 #include <memory>
 #include <string>
+#include <vector>
 
 class QTableWidgetItem;
 
@@ -25,16 +25,19 @@ public:
   explicit TestsTab(QWidget *parent = nullptr);
   ~TestsTab();
 
-  void set_storage(const Storage *data_storage);
+  void set_system(SystemManager *manager);
   void set_automata(std::shared_ptr<AutomataBase> current);
   void set_unavailable(const QString &reason);
 
+signals:
+  void batteries_changed();
+
 private:
   Ui::TestsTab *ui;
-  const Storage *storage = nullptr;
+  SystemManager *system = nullptr;
   std::shared_ptr<AutomataBase> automata;
   std::string automata_name;
-  QList<BatterySpec> batteries;
+  std::vector<BatterySpec> batteries;
   QFutureWatcher<std::shared_ptr<TestResult>> *run_watcher;
   quint64 generation = 0;
   quint64 running_generation = 0;

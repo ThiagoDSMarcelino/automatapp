@@ -10,7 +10,6 @@
 namespace {
 
 const QString LayoutsKey = QStringLiteral("layouts");
-const QString BatteriesKey = QStringLiteral("batteries");
 
 QVariantMap read_map(const QString &path, const QString &key) {
   return QSettings(path, QSettings::IniFormat).value(key).toMap();
@@ -53,8 +52,7 @@ std::unique_ptr<SystemManager> seeded_system() {
 
 Storage::Storage(const QString &directory)
     : m_data_path(QDir(directory).filePath(QStringLiteral("automatapp.json"))),
-      m_layout_path(QDir(directory).filePath(QStringLiteral("layout.ini"))),
-      m_tests_path(QDir(directory).filePath(QStringLiteral("tests.ini"))) {
+      m_layout_path(QDir(directory).filePath(QStringLiteral("layout.ini"))) {
   QDir().mkpath(directory);
 }
 
@@ -94,10 +92,9 @@ Result<void> Storage::save(const SystemManager &system) const {
 DiagramScene::Positions Storage::layout(const std::string &automata) const {
   DiagramScene::Positions positions;
 
-  const QVariantMap states =
-      read_map(m_layout_path, LayoutsKey)
-          .value(QString::fromStdString(automata))
-          .toMap();
+  const QVariantMap states = read_map(m_layout_path, LayoutsKey)
+                                 .value(QString::fromStdString(automata))
+                                 .toMap();
   for (auto it = states.begin(); it != states.end(); ++it) {
     positions.insert(it.key(), it.value().toPointF());
   }
@@ -124,58 +121,4 @@ void Storage::remove_layout(const std::string &automata) const {
 void Storage::rename_layout(const std::string &from,
                             const std::string &to) const {
   rename_entry(m_layout_path, LayoutsKey, from, to);
-}
-
-QList<BatterySpec> Storage::batteries(const std::string &automata) const {
-  QList<BatterySpec> result;
-
-  const QVariantList stored = read_map(m_tests_path, BatteriesKey)
-                                  .value(QString::fromStdString(automata))
-                                  .toList();
-  for (const QVariant &entry : stored) {
-    const QVariantMap battery = entry.toMap();
-
-    BatterySpec spec{battery.value(QStringLiteral("name")).toString(), {}};
-    for (const QVariant &item : battery.value(QStringLiteral("cases")).toList()) {
-      const QVariantMap test_case = item.toMap();
-      spec.cases.append({test_case.value(QStringLiteral("word")).toString(),
-                         test_case.value(QStringLiteral("expected")).toBool()});
-    }
-
-    result.append(spec);
-  }
-
-  return result;
-}
-
-void Storage::set_batteries(const std::string &automata,
-                            const QList<BatterySpec> &batteries) const {
-  QVariantList stored;
-  for (const auto &battery : batteries) {
-    QVariantList cases;
-    for (const auto &test_case : battery.cases) {
-      cases.append(QVariantMap{{QStringLiteral("word"), test_case.word},
-                               {QStringLiteral("expected"), test_case.expected}});
-    }
-
-    stored.append(QVariantMap{{QStringLiteral("name"), battery.name},
-                              {QStringLiteral("cases"), cases}});
-  }
-
-  QVariantMap all = read_map(m_tests_path, BatteriesKey);
-  if (stored.isEmpty()) {
-    all.remove(QString::fromStdString(automata));
-  } else {
-    all.insert(QString::fromStdString(automata), stored);
-  }
-  write_map(m_tests_path, BatteriesKey, all);
-}
-
-void Storage::remove_batteries(const std::string &automata) const {
-  remove_entry(m_tests_path, BatteriesKey, automata);
-}
-
-void Storage::rename_batteries(const std::string &from,
-                               const std::string &to) const {
-  rename_entry(m_tests_path, BatteriesKey, from, to);
 }

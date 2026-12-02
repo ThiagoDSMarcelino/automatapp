@@ -4,7 +4,6 @@
 #include "core/language_types.h"
 #include "core/system_manager.h"
 #include "diagram/diagram_scene.h"
-#include "tests_tab/battery_spec.h"
 #include <QString>
 #include <memory>
 #include <optional>
@@ -32,16 +31,9 @@ public:
   void remove_layout(const std::string &automata) const;
   void rename_layout(const std::string &from, const std::string &to) const;
 
-  QList<BatterySpec> batteries(const std::string &automata) const;
-  void set_batteries(const std::string &automata,
-                     const QList<BatterySpec> &batteries) const;
-  void remove_batteries(const std::string &automata) const;
-  void rename_batteries(const std::string &from, const std::string &to) const;
-
 private:
   QString m_data_path;
   QString m_layout_path;
-  QString m_tests_path;
 };
 
 #endif // STORAGE_H

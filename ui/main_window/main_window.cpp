@@ -75,7 +75,9 @@ MainWindow::MainWindow(std::unique_ptr<SystemManager> manager,
   save_timer->setInterval(500);
   connect(save_timer, &QTimer::timeout, this, &MainWindow::save_now);
   ui->diagramView->setScene(diagram_scene);
-  ui->testsTab->set_storage(&storage);
+  ui->testsTab->set_system(system_manager.get());
+  connect(ui->testsTab, &TestsTab::batteries_changed, this,
+          &MainWindow::schedule_save);
   ui->equivalenceTab->set_system(system_manager.get());
   ui->equivalenceTab->set_storage(&storage);
   ui->transformationsTab->set_system(system_manager.get());
@@ -307,7 +309,6 @@ void MainWindow::on_remove_automata() {
   }
 
   storage.remove_layout(name.toStdString());
-  storage.remove_batteries(name.toStdString());
   schedule_save();
 
   if (name.toStdString() == loaded_name) {
@@ -852,7 +853,6 @@ void MainWindow::spec_changed() {
 
   if (loaded_name != spec.name) {
     storage.rename_layout(loaded_name, spec.name);
-    storage.rename_batteries(loaded_name, spec.name);
     loaded_name = spec.name;
     refresh_library(loaded_name);
   }

@@ -5,9 +5,9 @@
 #include "ui_tests_tab.h"
 
 #include <QInputDialog>
-#include <QtConcurrent/QtConcurrentRun>
 #include <QMessageBox>
 #include <QStringList>
+#include <QtConcurrent/QtConcurrentRun>
 #include <algorithm>
 #include <utility>
 
@@ -66,9 +66,7 @@ TestsTab::TestsTab(QWidget *parent)
 
 TestsTab::~TestsTab() { delete ui; }
 
-void TestsTab::set_storage(const Storage *data_storage) {
-  storage = data_storage;
-}
+void TestsTab::set_system(SystemManager *manager) { system = manager; }
 
 void TestsTab::set_automata(std::shared_ptr<AutomataBase> current) {
   ui->splitter->setEnabled(true);
@@ -84,8 +82,8 @@ void TestsTab::set_automata(std::shared_ptr<AutomataBase> current) {
 
   if (automata_name != automata->name()) {
     automata_name = automata->name();
-    batteries = storage != nullptr ? storage->batteries(automata_name)
-                                   : QList<BatterySpec>{};
+    batteries = system != nullptr ? system->batteries(automata_name)
+                                  : std::vector<BatterySpec>{};
     render_batteries(0);
   } else {
     clear_results();
@@ -104,7 +102,7 @@ void TestsTab::set_unavailable(const QString &reason) {
 
 BatterySpec *TestsTab::current_battery() {
   const int row = ui->batteryList->currentRow();
-  if (row < 0 || row >= batteries.size()) {
+  if (row < 0 || std::cmp_greater_equal(row, batteries.size())) {
     return nullptr;
   }
 
@@ -116,10 +114,10 @@ void TestsTab::render_batteries(int select) {
     QSignalBlocker blocker(ui->batteryList);
     ui->batteryList->clear();
     for (const auto &battery : batteries) {
-      ui->batteryList->addItem(battery.name);
+      ui->batteryList->addItem(QString::fromStdString(battery.name));
     }
 
-    if (!batteries.isEmpty()) {
+    if (!batteries.empty()) {
       ui->batteryList->setCurrentRow(
           std::clamp(select, 0, static_cast<int>(batteries.size()) - 1));
     }
@@ -133,7 +131,8 @@ void TestsTab::render_cases() {
     QSignalBlocker blocker(ui->caseTable);
 
     const BatterySpec *battery = current_battery();
-    const int count = battery == nullptr ? 0 : battery->cases.size();
+    const int count =
+        battery == nullptr ? 0 : static_cast<int>(battery->cases.size());
     ui->caseTable->setRowCount(count);
 
     for (int row = 0; row < count; ++row) {
@@ -142,11 +141,11 @@ void TestsTab::render_cases() {
       auto *expected = new QTableWidgetItem(verdict_text(test_case.expected));
       expected->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable |
                          Qt::ItemIsSelectable);
-      expected->setCheckState(test_case.expected ? Qt::Checked
-                                                 : Qt::Unchecked);
+      expected->setCheckState(test_case.expected ? Qt::Checked : Qt::Unchecked);
 
-      ui->caseTable->setItem(row, WordColumn,
-                             new QTableWidgetItem(test_case.word));
+      ui->caseTable->setItem(
+          row, WordColumn,
+          new QTableWidgetItem(QString::fromStdString(test_case.word)));
       ui->caseTable->setItem(row, ExpectedColumn, expected);
     }
   }
@@ -189,22 +188,24 @@ void TestsTab::update_buttons() {
 }
 
 void TestsTab::save() {
-  if (storage != nullptr && !automata_name.empty()) {
-    storage->set_batteries(automata_name, batteries);
+  if (system != nullptr && !automata_name.empty() &&
+      system->set_batteries(automata_name, batteries)) {
+    emit batteries_changed();
   }
 }
 
 void TestsTab::on_add_battery() {
   QString name;
-  for (int n = 1; name.isEmpty() || std::ranges::any_of(
-                                        batteries, [&](const BatterySpec &b) {
-                                          return b.name == name;
-                                        });
+  for (int n = 1; name.isEmpty() ||
+                  std::ranges::any_of(batteries,
+                                      [&](const BatterySpec &b) {
+                                        return b.name == name.toStdString();
+                                      });
        ++n) {
     name = tr("Bateria %1").arg(n);
   }
 
-  batteries.append({name, {}});
+  batteries.push_back({name.toStdString(), {}});
   save();
   render_batteries(static_cast<int>(batteries.size()) - 1);
 }
@@ -218,9 +219,10 @@ void TestsTab::on_rename_battery() {
   bool ok = false;
   const QString name =
       QInputDialog::getText(this, tr("Renomear bateria"), tr("Novo nome:"),
-                            QLineEdit::Normal, battery->name, &ok)
+                            QLineEdit::Normal,
+                            QString::fromStdString(battery->name), &ok)
           .trimmed();
-  if (!ok || name == battery->name) {
+  if (!ok || name.toStdString() == battery->name) {
     return;
   }
 
@@ -231,32 +233,33 @@ void TestsTab::on_rename_battery() {
   }
 
   if (std::ranges::any_of(batteries, [&](const BatterySpec &b) {
-        return b.name == name;
+        return b.name == name.toStdString();
       })) {
     QMessageBox::warning(this, tr("Renomear bateria"),
                          tr("Já existe uma bateria chamada \"%1\".").arg(name));
     return;
   }
 
-  battery->name = name;
+  battery->name = name.toStdString();
   save();
   ui->batteryList->currentItem()->setText(name);
 }
 
 void TestsTab::on_remove_battery() {
   const int row = ui->batteryList->currentRow();
-  if (row < 0 || row >= batteries.size()) {
+  if (row < 0 || std::cmp_greater_equal(row, batteries.size())) {
     return;
   }
 
   const auto answer = QMessageBox::question(
       this, tr("Remover bateria"),
-      tr("Remover a bateria \"%1\"?").arg(batteries[row].name));
+      tr("Remover a bateria \"%1\"?")
+          .arg(QString::fromStdString(batteries[row].name)));
   if (answer != QMessageBox::Yes) {
     return;
   }
 
-  batteries.removeAt(row);
+  batteries.erase(batteries.begin() + row);
   save();
   render_batteries(row);
 }
@@ -267,7 +270,7 @@ void TestsTab::on_add_case() {
     return;
   }
 
-  battery->cases.append(TestCaseSpec{});
+  battery->cases.push_back(TestCaseSpec{});
   save();
   render_cases();
 
@@ -279,31 +282,33 @@ void TestsTab::on_add_case() {
 void TestsTab::on_remove_case() {
   BatterySpec *battery = current_battery();
   const int row = ui->caseTable->currentRow();
-  if (battery == nullptr || row < 0 || row >= battery->cases.size()) {
+  if (battery == nullptr || row < 0 ||
+      std::cmp_greater_equal(row, battery->cases.size())) {
     return;
   }
 
-  battery->cases.removeAt(row);
+  battery->cases.erase(battery->cases.begin() + row);
   save();
   render_cases();
 
   if (ui->caseTable->rowCount() > 0) {
-    ui->caseTable->setCurrentCell(
-        std::min(row, ui->caseTable->rowCount() - 1), WordColumn);
+    ui->caseTable->setCurrentCell(std::min(row, ui->caseTable->rowCount() - 1),
+                                  WordColumn);
   }
 }
 
 void TestsTab::on_case_changed(QTableWidgetItem *item) {
   BatterySpec *battery = current_battery();
   const int row = item->row();
-  if (battery == nullptr || row < 0 || row >= battery->cases.size()) {
+  if (battery == nullptr || row < 0 ||
+      std::cmp_greater_equal(row, battery->cases.size())) {
     return;
   }
 
   auto &test_case = battery->cases[row];
   switch (item->column()) {
   case WordColumn:
-    test_case.word = item->text().trimmed();
+    test_case.word = item->text().trimmed().toStdString();
     break;
   case ExpectedColumn: {
     test_case.expected = item->checkState() == Qt::Checked;
@@ -321,14 +326,14 @@ void TestsTab::on_case_changed(QTableWidgetItem *item) {
 
 void TestsTab::on_run() {
   BatterySpec *battery = current_battery();
-  if (battery == nullptr || automata == nullptr || battery->cases.isEmpty() ||
+  if (battery == nullptr || automata == nullptr || battery->cases.empty() ||
       run_watcher->isRunning()) {
     return;
   }
 
   std::vector<Word> words;
   for (const auto &test_case : battery->cases) {
-    words.push_back(parse_word(test_case.word));
+    words.push_back(parse_word(QString::fromStdString(test_case.word)));
   }
 
   clear_results();
@@ -337,9 +342,8 @@ void TestsTab::on_run() {
   ui->summaryLabel->setText(tr("Executando…"));
   set_summary_color(palette().color(QPalette::WindowText));
 
-  run_watcher->setFuture(
-      QtConcurrent::run([name = battery->name.toStdString(), words,
-                         current = automata]() mutable {
+  run_watcher->setFuture(QtConcurrent::run(
+      [name = battery->name, words, current = automata]() mutable {
         return TestBattery(name, words, current).run();
       }));
 }
@@ -365,7 +369,7 @@ void TestsTab::show_results(const BatterySpec &battery,
 
   int hits = 0;
   QSignalBlocker blocker(ui->caseTable);
-  for (int row = 0; row < battery.cases.size(); ++row) {
+  for (int row = 0; std::cmp_less(row, battery.cases.size()); ++row) {
     const bool accepted = items[row].is_valid();
     const bool hit = accepted == battery.cases[row].expected;
     hits += hit ? 1 : 0;
@@ -394,11 +398,10 @@ void TestsTab::show_results(const BatterySpec &battery,
 
   const int total = static_cast<int>(battery.cases.size());
   const int misses = total - hits;
-  ui->summaryLabel->setText(
-      tr("<b>%1/%2 acertos</b> · %3 divergência(s)")
-          .arg(hits)
-          .arg(total)
-          .arg(misses));
+  ui->summaryLabel->setText(tr("<b>%1/%2 acertos</b> · %3 divergência(s)")
+                                .arg(hits)
+                                .arg(total)
+                                .arg(misses));
   set_summary_color(misses == 0 ? OkText : ErrorText);
 }
 

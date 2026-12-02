@@ -27,6 +27,21 @@ json automata_to_json(const AutomataBase &automata) {
           {"transitions", transitions}};
 }
 
+json batteries_to_json(const std::vector<BatterySpec> &batteries) {
+  json result = json::array();
+  for (const auto &battery : batteries) {
+    json cases = json::array();
+    for (const auto &test_case : battery.cases) {
+      cases.push_back(
+          {{"word", test_case.word}, {"expected", test_case.expected}});
+    }
+
+    result.push_back({{"name", battery.name}, {"cases", std::move(cases)}});
+  }
+
+  return result;
+}
+
 json document(json alphabets, json automatas) {
   return {{"version", JSON_FORMAT_VERSION},
           {"alphabets", std::move(alphabets)},
@@ -60,6 +75,13 @@ Result<void> JsonExporter::export_system(const SystemManager &system,
     automatas.push_back(automata_to_json(*automata));
   }
 
-  return write_atomically(
-      path, dump(document(std::move(alphabets), std::move(automatas))));
+  json tests = json::array();
+  for (const auto &[automata, batteries] : system.all_batteries()) {
+    tests.push_back(
+        {{"automata", automata}, {"batteries", batteries_to_json(batteries)}});
+  }
+
+  json content = document(std::move(alphabets), std::move(automatas));
+  content["tests"] = std::move(tests);
+  return write_atomically(path, dump(std::move(content)));
 }

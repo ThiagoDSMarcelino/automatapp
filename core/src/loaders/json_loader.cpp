@@ -65,6 +65,22 @@ Result<void> load_automata(SystemManager &system, const json &item) {
   return system.add_automata(std::move(*automata));
 }
 
+Result<void> load_tests(SystemManager &system, const json &item) {
+  std::vector<BatterySpec> batteries;
+  for (const auto &battery : item.at("batteries")) {
+    BatterySpec spec{battery.at("name").get<std::string>(), {}};
+    for (const auto &test_case : battery.at("cases")) {
+      spec.cases.push_back({test_case.at("word").get<std::string>(),
+                            test_case.at("expected").get<bool>()});
+    }
+
+    batteries.push_back(std::move(spec));
+  }
+
+  return system.set_batteries(item.at("automata").get<std::string>(),
+                              std::move(batteries));
+}
+
 } // namespace
 
 Result<std::unique_ptr<SystemManager>>
@@ -99,6 +115,14 @@ JsonLoader::load(const std::string &path) const {
         return std::unexpected(
             "Autômato '" + automatas[i].value("name", std::to_string(i + 1)) +
             "': " + loaded.error());
+      }
+    }
+
+    if (root.contains("tests")) {
+      for (const auto &item : root.at("tests")) {
+        if (auto loaded = load_tests(*system, item); !loaded) {
+          return std::unexpected("Testes: " + loaded.error());
+        }
       }
     }
 

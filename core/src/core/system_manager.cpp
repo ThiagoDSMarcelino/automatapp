@@ -126,6 +126,13 @@ SystemManager::replace_automata(const std::string &name,
                            "' não está cadastrado");
   }
 
+  if (automata->name() != name) {
+    if (auto node = m_batteries.extract(name)) {
+      node.key() = automata->name();
+      m_batteries.insert(std::move(node));
+    }
+  }
+
   *it = std::move(automata);
   return {};
 }
@@ -137,6 +144,29 @@ Result<void> SystemManager::remove_automata(const std::string &name) {
   }
 
   m_automatas.erase(it);
+  m_batteries.erase(name);
+  return {};
+}
+
+const std::vector<BatterySpec> &
+SystemManager::batteries(const std::string &automata) const {
+  static const std::vector<BatterySpec> empty;
+  auto it = m_batteries.find(automata);
+  return it == m_batteries.end() ? empty : it->second;
+}
+
+Result<void> SystemManager::set_batteries(const std::string &automata,
+                                          std::vector<BatterySpec> batteries) {
+  if (find_automata(automata) == nullptr) {
+    return std::unexpected("O autômato '" + automata + "' não existe");
+  }
+
+  if (batteries.empty()) {
+    m_batteries.erase(automata);
+  } else {
+    m_batteries.insert_or_assign(automata, std::move(batteries));
+  }
+
   return {};
 }
 
@@ -170,6 +200,7 @@ SystemManager::import_from(const SystemManager &other) {
   }
 
   std::vector<std::shared_ptr<AutomataBase>> new_automatas;
+  std::map<std::string, std::vector<BatterySpec>> new_batteries;
   std::vector<std::string> names;
   for (const auto &automata : other.automatas()) {
     AutomataSpec spec = AutomataSpec::from(*automata);
@@ -186,11 +217,16 @@ SystemManager::import_from(const SystemManager &other) {
       return std::unexpected("Autômato '" + base + "': " + built.error());
     }
 
+    if (const auto &tests = other.batteries(base); !tests.empty()) {
+      new_batteries.emplace(spec.name, tests);
+    }
+
     names.push_back(spec.name);
     new_automatas.push_back(std::move(*built));
   }
 
   std::ranges::move(new_alphabets, std::back_inserter(m_alphabets));
   std::ranges::move(new_automatas, std::back_inserter(m_automatas));
+  m_batteries.merge(new_batteries);
   return names;
 }
