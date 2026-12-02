@@ -1,6 +1,9 @@
 #include "core/system_manager.h"
+#include "automatas/automata_spec.h"
 
 #include <algorithm>
+#include <iterator>
+#include <set>
 #include <utility>
 
 namespace {
@@ -139,4 +142,59 @@ Result<void> SystemManager::remove_automata(const std::string &name) {
 
   m_automatas.erase(it);
   return {};
+}
+
+Result<std::vector<std::string>>
+SystemManager::import_from(const SystemManager &other) {
+  std::vector<std::shared_ptr<Alphabet>> new_alphabets;
+  const auto resolve_alphabet =
+      [&](const std::string &name) -> std::shared_ptr<Alphabet> {
+    if (auto existing = find_alphabet(name)) {
+      return existing;
+    }
+    auto it = std::ranges::find_if(new_alphabets, by_name(name));
+    return it == new_alphabets.end() ? nullptr : *it;
+  };
+
+  for (const auto &alphabet : other.alphabets()) {
+    const auto existing = find_alphabet(alphabet->name());
+    if (existing == nullptr) {
+      new_alphabets.push_back(alphabet);
+      continue;
+    }
+
+    const std::set<Symbol> ours(existing->symbols().begin(),
+                                existing->symbols().end());
+    const std::set<Symbol> theirs(alphabet->symbols().begin(),
+                                  alphabet->symbols().end());
+    if (ours != theirs) {
+      return std::unexpected("O alfabeto '" + alphabet->name() +
+                             "' já existe com símbolos diferentes");
+    }
+  }
+
+  std::vector<std::shared_ptr<AutomataBase>> new_automatas;
+  std::vector<std::string> names;
+  for (const auto &automata : other.automatas()) {
+    AutomataSpec spec = to_spec(*automata);
+
+    const std::string base = spec.name;
+    for (int n = 2; find_automata(spec.name) != nullptr ||
+                    std::ranges::find(names, spec.name) != names.end();
+         ++n) {
+      spec.name = base + " " + std::to_string(n);
+    }
+
+    auto built = build_automata(spec, resolve_alphabet(spec.alphabet));
+    if (!built) {
+      return std::unexpected("Autômato '" + base + "': " + built.error());
+    }
+
+    names.push_back(spec.name);
+    new_automatas.push_back(std::move(*built));
+  }
+
+  std::ranges::move(new_alphabets, std::back_inserter(m_alphabets));
+  std::ranges::move(new_automatas, std::back_inserter(m_automatas));
+  return names;
 }

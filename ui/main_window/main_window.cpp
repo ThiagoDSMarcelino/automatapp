@@ -5,6 +5,8 @@
 #include "diagram/diagram_scene.h"
 #include "diagram/diagram_view.h"
 #include "exporters/dot_exporter.h"
+#include "exporters/json_exporter.h"
+#include "loaders/json_loader.h"
 #include "simulation_tab/simulation_tab.h"
 #include "equivalence_tab/equivalence_tab.h"
 #include "tests_tab/tests_tab.h"
@@ -43,6 +45,16 @@ std::vector<std::string> parse_targets(const QString &text) {
   return targets;
 }
 
+
+QString documents_directory() {
+  return QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+}
+
+QString suggested_path(const std::string &name, const QString &extension) {
+  static const QRegularExpression invalid(QStringLiteral(R"([\\/:*?"<>|])"));
+  const QString file_name = to_qt(name).replace(invalid, QStringLiteral("_"));
+  return QDir(documents_directory()).filePath(file_name + extension);
+}
 
 QListWidgetItem *add_message(QListWidget *list, const QString &text,
                              const QColor &color) {
@@ -104,6 +116,10 @@ MainWindow::MainWindow(std::unique_ptr<SystemManager> manager,
           &MainWindow::on_remove_automata);
   connect(ui->exportDotButton, &QPushButton::clicked, this,
           &MainWindow::on_export_dot);
+  connect(ui->saveFileButton, &QPushButton::clicked, this,
+          &MainWindow::on_save_file);
+  connect(ui->loadFileButton, &QPushButton::clicked, this,
+          &MainWindow::on_load_file);
 
   connect(ui->nameEdit, &QLineEdit::textEdited, this,
           &MainWindow::on_name_edited);
@@ -313,15 +329,10 @@ void MainWindow::on_export_dot() {
     return;
   }
 
-  static const QRegularExpression invalid(QStringLiteral(R"([\\/:*?"<>|])"));
-  const QString file_name =
-      to_qt(automata->name()).replace(invalid, QStringLiteral("_"));
-  const QString suggested =
-      QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
-          .filePath(file_name + QStringLiteral(".dot"));
-
   const QString path = QFileDialog::getSaveFileName(
-      this, tr("Exportar DOT"), suggested, tr("Graphviz (*.dot)"));
+      this, tr("Exportar DOT"),
+      suggested_path(automata->name(), QStringLiteral(".dot")),
+      tr("Graphviz (*.dot)"));
   if (path.isEmpty()) {
     return;
   }
@@ -335,6 +346,81 @@ void MainWindow::on_export_dot() {
 
   statusBar()->showMessage(
       tr("Exportado para %1").arg(QDir::toNativeSeparators(path)), 5000);
+}
+
+void MainWindow::on_save_file() {
+  const auto automata = system_manager->find_automata(loaded_name);
+  if (automata == nullptr || dirty) {
+    return;
+  }
+
+  const QString path = QFileDialog::getSaveFileName(
+      this, tr("Salvar autômato"),
+      suggested_path(automata->name(), QStringLiteral(".json")),
+      tr("Automata++ (*.json)"));
+  if (path.isEmpty()) {
+    return;
+  }
+
+  if (auto saved =
+          JsonExporter().export_automata(*automata, path.toStdString());
+      !saved) {
+    QMessageBox::warning(this, tr("Salvar autômato"), to_qt(saved.error()));
+    return;
+  }
+
+  statusBar()->showMessage(
+      tr("Salvo em %1").arg(QDir::toNativeSeparators(path)), 5000);
+}
+
+void MainWindow::on_load_file() {
+  if (!confirm_discard()) {
+    return;
+  }
+
+  const QString path = QFileDialog::getOpenFileName(
+      this, tr("Carregar autômatos"), documents_directory(),
+      tr("Automata++ (*.json)"));
+  if (path.isEmpty()) {
+    return;
+  }
+
+  auto loaded = JsonLoader().load(path.toStdString());
+  if (!loaded) {
+    QMessageBox::warning(this, tr("Carregar autômatos"),
+                         to_qt(loaded.error()));
+    return;
+  }
+
+  auto imported = system_manager->import_from(**loaded);
+  if (!imported) {
+    QMessageBox::warning(this, tr("Carregar autômatos"),
+                         to_qt(imported.error()));
+    return;
+  }
+
+  refresh_alphabet_combo();
+  schedule_save();
+
+  if (imported->empty()) {
+    statusBar()->showMessage(tr("O arquivo não contém autômatos."), 5000);
+    return;
+  }
+
+  QStringList labels;
+  for (std::size_t i = 0; i < imported->size(); ++i) {
+    const std::string &original = (*loaded)->automatas()[i]->name();
+    const std::string &name = (*imported)[i];
+    labels << (name == original
+                   ? to_qt(name)
+                   : tr("%1 (renomeado de \"%2\")")
+                         .arg(to_qt(name), to_qt(original)));
+  }
+
+  refresh_library(imported->front());
+  load_automata(imported->front());
+  statusBar()->showMessage(
+      tr("Carregado(s): %1").arg(labels.join(QStringLiteral(", "))), 8000);
 }
 
 bool MainWindow::confirm_discard() {
@@ -780,6 +866,7 @@ void MainWindow::spec_changed() {
 
 void MainWindow::sync_tabs() {
   ui->exportDotButton->setEnabled(has_automata && !dirty);
+  ui->saveFileButton->setEnabled(has_automata && !dirty);
   ui->equivalenceTab->set_current(
       has_automata ? loaded_name : std::string(),
       has_automata && dirty

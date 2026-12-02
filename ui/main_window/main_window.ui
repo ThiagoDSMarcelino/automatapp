@@ -303,6 +303,30 @@
       </layout>
      </item>
      <item>
+      <layout class="QHBoxLayout" name="fileButtonsLayout">
+       <item>
+        <widget class="QPushButton" name="saveFileButton">
+         <property name="toolTip">
+          <string>Salva o autômato selecionado em um arquivo JSON</string>
+         </property>
+         <property name="text">
+          <string>Salvar…</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="loadFileButton">
+         <property name="toolTip">
+          <string>Carrega autômatos de um arquivo JSON para a biblioteca</string>
+         </property>
+         <property name="text">
+          <string>Carregar…</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </item>
+     <item>
       <widget class="QPushButton" name="exportDotButton">
        <property name="toolTip">
         <string>Exporta o autômato selecionado no formato DOT (Graphviz)</string>

@@ -33,6 +33,8 @@ public:
                                 std::shared_ptr<AutomataBase> automata);
   Result<void> remove_automata(const std::string &name);
 
+  Result<std::vector<std::string>> import_from(const SystemManager &other);
+
 private:
   std::vector<std::shared_ptr<Alphabet>> m_alphabets;
   std::vector<std::shared_ptr<AutomataBase>> m_automatas;

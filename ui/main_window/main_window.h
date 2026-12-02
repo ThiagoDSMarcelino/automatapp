@@ -53,6 +53,8 @@ private:
   void on_rename_automata();
   void on_remove_automata();
   void on_export_dot();
+  void on_save_file();
+  void on_load_file();
   bool confirm_discard();
 
   void load_automata(const std::string &name);
