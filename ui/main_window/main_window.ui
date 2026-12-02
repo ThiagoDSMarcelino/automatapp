@@ -234,7 +234,7 @@
         <string>Transformações</string>
        </attribute>
       </widget>
-      <widget class="QWidget" name="equivalenceTab">
+      <widget class="EquivalenceTab" name="equivalenceTab">
        <attribute name="title">
         <string>Equivalência</string>
        </attribute>
@@ -332,6 +332,12 @@
    <class>TransformationsTab</class>
    <extends>QWidget</extends>
    <header>transformations_tab/transformations_tab.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>EquivalenceTab</class>
+   <extends>QWidget</extends>
+   <header>equivalence_tab/equivalence_tab.h</header>
    <container>1</container>
   </customwidget>
   <customwidget>

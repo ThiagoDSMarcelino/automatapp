@@ -13,6 +13,7 @@ qt_add_executable(automatapp main.cpp
     common/transition_table.h common/transition_table.cpp
     simulation_tab/simulation_tab.h simulation_tab/simulation_tab.cpp simulation_tab/simulation_tab.ui
     transformations_tab/transformations_tab.h transformations_tab/transformations_tab.cpp transformations_tab/transformations_tab.ui
+    equivalence_tab/equivalence_tab.h equivalence_tab/equivalence_tab.cpp equivalence_tab/equivalence_tab.ui
     tests_tab/battery_spec.h tests_tab/tests_tab.h tests_tab/tests_tab.cpp tests_tab/tests_tab.ui)
 
 target_include_directories(automatapp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>EquivalenceTab</class>
+ <widget class="QWidget" name="EquivalenceTab">
+  <layout class="QVBoxLayout" name="rootLayout" stretch="0,0,0,1">
+   <item>
+    <layout class="QHBoxLayout" name="selectionLayout" stretch="0,1,0,0,1,0">
+     <item>
+      <widget class="QLabel" name="leftLabel">
+       <property name="text">
+        <string>Autômato A:</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="leftCombo"/>
+     </item>
+     <item>
+      <widget class="QPushButton" name="swapButton">
+       <property name="toolTip">
+        <string>Trocar A e B</string>
+       </property>
+       <property name="text">
+        <string>⇄</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="rightLabel">
+       <property name="text">
+        <string>Autômato B:</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="rightCombo"/>
+     </item>
+     <item>
+      <widget class="QPushButton" name="verifyButton">
+       <property name="text">
+        <string>Verificar</string>
+       </property>
+       <property name="default">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QLabel" name="noticeLabel">
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="resultLabel">
+     <property name="font">
+      <font>
+       <pointsize>11</pointsize>
+      </font>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+     <property name="textInteractionFlags">
+      <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QSplitter" name="splitter">
+     <property name="orientation">
+      <enum>Qt::Orientation::Horizontal</enum>
+     </property>
+     <property name="childrenCollapsible">
+      <bool>false</bool>
+     </property>
+     <widget class="QGroupBox" name="leftGroup">
+      <property name="title">
+       <string>A</string>
+      </property>
+      <layout class="QVBoxLayout" name="leftLayout">
+       <item>
+        <widget class="DiagramView" name="leftView"/>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QGroupBox" name="rightGroup">
+      <property name="title">
+       <string>B</string>
+      </property>
+      <layout class="QVBoxLayout" name="rightLayout">
+       <item>
+        <widget class="DiagramView" name="rightView"/>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>DiagramView</class>
+   <extends>QGraphicsView</extends>
+   <header>diagram/diagram_view.h</header>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

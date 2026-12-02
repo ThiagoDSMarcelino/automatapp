@@ -6,6 +6,7 @@
 #include "diagram/diagram_view.h"
 #include "exporters/dot_exporter.h"
 #include "simulation_tab/simulation_tab.h"
+#include "equivalence_tab/equivalence_tab.h"
 #include "tests_tab/tests_tab.h"
 #include "transformations_tab/transformations_tab.h"
 #include "ui_main_window.h"
@@ -64,6 +65,8 @@ MainWindow::MainWindow(std::unique_ptr<SystemManager> manager,
   connect(save_timer, &QTimer::timeout, this, &MainWindow::save_now);
   ui->diagramView->setScene(diagram_scene);
   ui->testsTab->set_storage(&storage);
+  ui->equivalenceTab->set_system(system_manager.get());
+  ui->equivalenceTab->set_storage(&storage);
   ui->transformationsTab->set_system(system_manager.get());
   ui->transformationsTab->set_save_handler(
       [this](std::shared_ptr<AutomataBase> automata) -> Result<void> {
@@ -782,6 +785,13 @@ void MainWindow::spec_changed() {
 
 void MainWindow::sync_tabs() {
   ui->exportDotButton->setEnabled(has_automata && !dirty);
+  ui->equivalenceTab->set_current(
+      has_automata ? loaded_name : std::string(),
+      has_automata && dirty
+          ? tr("⚠ \"%1\" tem erros no editor; a comparação usa a última "
+               "versão válida salva na biblioteca.")
+                .arg(to_qt(loaded_name))
+          : QString());
 
   if (!has_automata) {
     const QString reason = tr("Nenhum autômato selecionado.");
