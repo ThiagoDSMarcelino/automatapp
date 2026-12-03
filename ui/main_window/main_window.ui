@@ -248,6 +248,35 @@
     </item>
    </layout>
   </widget>
+  <widget class="QMenuBar" name="menubar">
+   <widget class="QMenu" name="menuFile">
+    <property name="title">
+     <string>&amp;Arquivo</string>
+    </property>
+    <widget class="QMenu" name="menuExportAll">
+     <property name="title">
+      <string>Exportar tudo</string>
+     </property>
+     <addaction name="actionExportAllJson"/>
+     <addaction name="actionExportAllXml"/>
+    </widget>
+    <widget class="QMenu" name="menuExportAutomata">
+     <property name="title">
+      <string>Exportar autômato</string>
+     </property>
+     <addaction name="actionExportAutomataJson"/>
+     <addaction name="actionExportAutomataXml"/>
+     <addaction name="actionExportAutomataDot"/>
+    </widget>
+    <addaction name="actionLoad"/>
+    <addaction name="separator"/>
+    <addaction name="menuExportAll"/>
+    <addaction name="menuExportAutomata"/>
+    <addaction name="separator"/>
+    <addaction name="actionQuit"/>
+   </widget>
+   <addaction name="menuFile"/>
+  </widget>
   <widget class="QStatusBar" name="statusbar"/>
   <widget class="QDockWidget" name="libraryDock">
    <property name="minimumSize">
@@ -305,19 +334,19 @@
      <item>
       <layout class="QHBoxLayout" name="fileButtonsLayout">
        <item>
-        <widget class="QPushButton" name="saveFileButton">
+        <widget class="QPushButton" name="exportButton">
          <property name="toolTip">
-          <string>Salva o autômato selecionado em um arquivo JSON</string>
+          <string>Exporta o autômato selecionado e o alfabeto dele, sem os testes</string>
          </property>
          <property name="text">
-          <string>Salvar…</string>
+          <string>Exportar</string>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QPushButton" name="loadFileButton">
          <property name="toolTip">
-          <string>Carrega autômatos de um arquivo JSON para a biblioteca</string>
+          <string>Carrega autômatos de um arquivo JSON ou XML para a biblioteca</string>
          </property>
          <property name="text">
           <string>Carregar…</string>
@@ -326,19 +355,50 @@
        </item>
       </layout>
      </item>
-     <item>
-      <widget class="QPushButton" name="exportDotButton">
-       <property name="toolTip">
-        <string>Exporta o autômato selecionado no formato DOT (Graphviz)</string>
-       </property>
-       <property name="text">
-        <string>Exportar DOT…</string>
-       </property>
-      </widget>
-     </item>
     </layout>
    </widget>
   </widget>
+  <action name="actionLoad">
+   <property name="text">
+    <string>Carregar…</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+O</string>
+   </property>
+  </action>
+  <action name="actionExportAllJson">
+   <property name="text">
+    <string>JSON…</string>
+   </property>
+  </action>
+  <action name="actionExportAllXml">
+   <property name="text">
+    <string>XML…</string>
+   </property>
+  </action>
+  <action name="actionExportAutomataJson">
+   <property name="text">
+    <string>JSON…</string>
+   </property>
+  </action>
+  <action name="actionExportAutomataXml">
+   <property name="text">
+    <string>XML…</string>
+   </property>
+  </action>
+  <action name="actionExportAutomataDot">
+   <property name="text">
+    <string>DOT (Graphviz)…</string>
+   </property>
+  </action>
+  <action name="actionQuit">
+   <property name="text">
+    <string>Sair</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Q</string>
+   </property>
+  </action>
  </widget>
  <customwidgets>
   <customwidget>

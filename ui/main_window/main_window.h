@@ -21,6 +21,8 @@ class MainWindow : public QMainWindow {
   Q_OBJECT
 
 public:
+  enum class FileFormat { Json, Xml, Dot };
+
   MainWindow(std::unique_ptr<SystemManager> manager, Storage data_storage,
              QWidget *parent = nullptr);
   ~MainWindow();
@@ -52,8 +54,8 @@ private:
   void on_add_automata();
   void on_rename_automata();
   void on_remove_automata();
-  void on_export_dot();
-  void on_save_file();
+  void on_export_automata(FileFormat format);
+  void on_export_all(FileFormat format);
   void on_load_file();
   bool confirm_discard();
 

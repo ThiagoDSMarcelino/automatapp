@@ -7,7 +7,9 @@
 #include "equivalence_tab/equivalence_tab.h"
 #include "exporters/dot_exporter.h"
 #include "exporters/json_exporter.h"
+#include "exporters/xml_exporter.h"
 #include "loaders/json_loader.h"
+#include "loaders/xml_loader.h"
 #include "simulation_tab/simulation_tab.h"
 #include "tests_tab/tests_tab.h"
 #include "transformations_tab/transformations_tab.h"
@@ -53,6 +55,24 @@ QString suggested_path(const std::string &name, const QString &extension) {
   static const QRegularExpression invalid(QStringLiteral(R"([\\/:*?"<>|])"));
   const QString file_name = to_qt(name).replace(invalid, QStringLiteral("_"));
   return QDir(documents_directory()).filePath(file_name + extension);
+}
+
+struct FileType {
+  QString extension;
+  QString filter;
+};
+
+FileType file_type(MainWindow::FileFormat format) {
+  switch (format) {
+  case MainWindow::FileFormat::Xml:
+    return {QStringLiteral(".xml"), QObject::tr("XML (*.xml)")};
+  case MainWindow::FileFormat::Dot:
+    return {QStringLiteral(".dot"), QObject::tr("Graphviz (*.dot)")};
+  case MainWindow::FileFormat::Json:
+    break;
+  }
+
+  return {QStringLiteral(".json"), QObject::tr("JSON (*.json)")};
 }
 
 QListWidgetItem *add_message(QListWidget *list, const QString &text,
@@ -115,12 +135,21 @@ MainWindow::MainWindow(std::unique_ptr<SystemManager> manager,
           &MainWindow::on_rename_automata);
   connect(ui->removeButton, &QPushButton::clicked, this,
           &MainWindow::on_remove_automata);
-  connect(ui->exportDotButton, &QPushButton::clicked, this,
-          &MainWindow::on_export_dot);
-  connect(ui->saveFileButton, &QPushButton::clicked, this,
-          &MainWindow::on_save_file);
+  ui->exportButton->setMenu(ui->menuExportAutomata);
   connect(ui->loadFileButton, &QPushButton::clicked, this,
           &MainWindow::on_load_file);
+  connect(ui->actionLoad, &QAction::triggered, this, &MainWindow::on_load_file);
+  connect(ui->actionQuit, &QAction::triggered, this, &MainWindow::close);
+  connect(ui->actionExportAllJson, &QAction::triggered, this,
+          [this] { on_export_all(FileFormat::Json); });
+  connect(ui->actionExportAllXml, &QAction::triggered, this,
+          [this] { on_export_all(FileFormat::Xml); });
+  connect(ui->actionExportAutomataJson, &QAction::triggered, this,
+          [this] { on_export_automata(FileFormat::Json); });
+  connect(ui->actionExportAutomataXml, &QAction::triggered, this,
+          [this] { on_export_automata(FileFormat::Xml); });
+  connect(ui->actionExportAutomataDot, &QAction::triggered, this,
+          [this] { on_export_automata(FileFormat::Dot); });
 
   connect(ui->nameEdit, &QLineEdit::textEdited, this,
           &MainWindow::on_name_edited);
@@ -323,24 +352,37 @@ void MainWindow::on_remove_automata() {
   }
 }
 
-void MainWindow::on_export_dot() {
+void MainWindow::on_export_automata(FileFormat format) {
   const auto automata = system_manager->find_automata(loaded_name);
   if (automata == nullptr || dirty) {
     return;
   }
 
+  const FileType type = file_type(format);
+  const QString title = tr("Exportar autômato");
   const QString path = QFileDialog::getSaveFileName(
-      this, tr("Exportar DOT"),
-      suggested_path(automata->name(), QStringLiteral(".dot")),
-      tr("Graphviz (*.dot)"));
+      this, title, suggested_path(automata->name(), type.extension),
+      type.filter);
   if (path.isEmpty()) {
     return;
   }
 
-  if (auto exported =
-          DotExporter().export_automata(*automata, path.toStdString());
+  std::unique_ptr<AutomataExporter> exporter;
+  switch (format) {
+  case FileFormat::Json:
+    exporter = std::make_unique<JsonExporter>();
+    break;
+  case FileFormat::Xml:
+    exporter = std::make_unique<XmlExporter>();
+    break;
+  case FileFormat::Dot:
+    exporter = std::make_unique<DotExporter>();
+    break;
+  }
+
+  if (auto exported = exporter->export_automata(*automata, path.toStdString());
       !exported) {
-    QMessageBox::warning(this, tr("Exportar DOT"), to_qt(exported.error()));
+    QMessageBox::warning(this, title, to_qt(exported.error()));
     return;
   }
 
@@ -348,29 +390,31 @@ void MainWindow::on_export_dot() {
       tr("Exportado para %1").arg(QDir::toNativeSeparators(path)), 5000);
 }
 
-void MainWindow::on_save_file() {
-  const auto automata = system_manager->find_automata(loaded_name);
-  if (automata == nullptr || dirty) {
-    return;
-  }
-
+void MainWindow::on_export_all(FileFormat format) {
+  const FileType type = file_type(format);
+  const QString title = tr("Exportar tudo");
   const QString path = QFileDialog::getSaveFileName(
-      this, tr("Salvar autômato"),
-      suggested_path(automata->name(), QStringLiteral(".json")),
-      tr("Automata++ (*.json)"));
+      this, title, suggested_path("automatapp", type.extension), type.filter);
   if (path.isEmpty()) {
     return;
   }
 
-  if (auto saved =
-          JsonExporter().export_automata(*automata, path.toStdString());
-      !saved) {
-    QMessageBox::warning(this, tr("Salvar autômato"), to_qt(saved.error()));
+  std::unique_ptr<SystemExporter> exporter;
+  if (format == FileFormat::Xml) {
+    exporter = std::make_unique<XmlExporter>();
+  } else {
+    exporter = std::make_unique<JsonExporter>();
+  }
+
+  if (auto exported =
+          exporter->export_system(*system_manager, path.toStdString());
+      !exported) {
+    QMessageBox::warning(this, title, to_qt(exported.error()));
     return;
   }
 
   statusBar()->showMessage(
-      tr("Salvo em %1").arg(QDir::toNativeSeparators(path)), 5000);
+      tr("Exportado para %1").arg(QDir::toNativeSeparators(path)), 5000);
 }
 
 void MainWindow::on_load_file() {
@@ -380,12 +424,19 @@ void MainWindow::on_load_file() {
 
   const QString path = QFileDialog::getOpenFileName(
       this, tr("Carregar autômatos"), documents_directory(),
-      tr("Automata++ (*.json)"));
+      tr("Automata++ (*.json *.xml)"));
   if (path.isEmpty()) {
     return;
   }
 
-  auto loaded = JsonLoader().load(path.toStdString());
+  std::unique_ptr<Loader> loader;
+  if (path.endsWith(QStringLiteral(".xml"), Qt::CaseInsensitive)) {
+    loader = std::make_unique<XmlLoader>();
+  } else {
+    loader = std::make_unique<JsonLoader>();
+  }
+
+  auto loaded = loader->load(path.toStdString());
   if (!loaded) {
     QMessageBox::warning(this, tr("Carregar autômatos"), to_qt(loaded.error()));
     return;
@@ -863,8 +914,8 @@ void MainWindow::spec_changed() {
 }
 
 void MainWindow::sync_tabs() {
-  ui->exportDotButton->setEnabled(has_automata && !dirty);
-  ui->saveFileButton->setEnabled(has_automata && !dirty);
+  ui->menuExportAutomata->setEnabled(has_automata && !dirty);
+  ui->exportButton->setEnabled(has_automata && !dirty);
   ui->equivalenceTab->set_current(
       has_automata ? loaded_name : std::string(),
       has_automata && dirty
